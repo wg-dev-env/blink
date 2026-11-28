@@ -251,7 +251,7 @@ struct MTLicensesView: View {
     List {
       Section("本体") {
         Row {
-          Text("GNU GPL v3（Blink / MoshTerm）")
+          Text("GNU GPL v3（Blink / Iroha）")
         } details: {
           MTLicenseTextView(title: "GNU GPL v3", resource: "COPYING", ext: nil)
         }
