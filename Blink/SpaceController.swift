@@ -442,6 +442,10 @@ Please go to your subscriptions and cancel one of them!
     animated: Bool,
     sessionPayload: TermSessionPayload,
     display: Bool = true,
+    /// 接続先ホスト。安全機能・額縁・タブ名が参照する（07 #02/#03/#04）
+    alias: String? = nil,
+    /// このセッションに割り当てた tmux セッション名（次の接続の衝突判定に使う）
+    tmuxName: String? = nil,
     completion: ((Bool) -> Void)? = nil)
   {
     let term = TermController(sceneRole: sceneRole, sessionPayload: sessionPayload)
@@ -462,15 +466,14 @@ Please go to your subscriptions and cancel one of them!
     
     SessionRegistry.shared.track(session: term)
 
-    // MoshTerm: 接続コマンドから拾った alias をこのセッションに紐付ける
-    if let alias = _mtPendingAlias {
+    // MoshTerm: 接続先 alias と tmux セッション名をこのセッションに紐付ける。
+    // 以前はインスタンス変数（_mtPendingAlias / _mtPendingTmuxName）で受け渡していたが、
+    // 生成前に立てて生成後に消す作りのため、別経路が割り込むと取り違えや消え残りが起きた。
+    if let alias {
       MTHostContext.shared.bind(alias: alias, to: term.meta.key)
-      _mtPendingAlias = nil
     }
-    // MoshTerm: 割り当てた tmux セッション名を記録する（次の接続の衝突判定に使う）
-    if let tmuxName = _mtPendingTmuxName {
+    if let tmuxName {
       MTTmuxSession.shared.store(tmuxName, for: term.meta.key)
-      _mtPendingTmuxName = nil
     }
 
     guard display else {
@@ -493,7 +496,10 @@ Please go to your subscriptions and cancel one of them!
     _removeCurrentSpace()
   }
   
-  private func _removeCurrentSpace(attachInput: Bool = true) {
+  /// - Parameter discard: このセッションを捨てるなら true（既定）。別ウィンドウへ移すときは
+  ///   false を渡す。セッションは生き続けるので、registry から外すことも、接続先・tmux 名・
+  ///   付けた名前・履歴を消すこともしてはいけない（移った先で名無しの別物になってしまう）。
+  private func _removeCurrentSpace(attachInput: Bool = true, discard: Bool = true) {
     guard
       let currentKey = _currentKey,
       let idx = _viewportsKeys.firstIndex(of: currentKey)
@@ -501,8 +507,10 @@ Please go to your subscriptions and cancel one of them!
       return
     }
     currentTerm()?.delegate = nil
-    SessionRegistry.shared.remove(forKey: currentKey)
-    MTSessionPurge.purge(currentKey)
+    if discard {
+      SessionRegistry.shared.remove(forKey: currentKey)
+      MTSessionPurge.purge(currentKey)
+    }
     _viewportsKeys.remove(at: idx)
     _mtDropPending(for: currentKey)
     if _viewportsKeys.isEmpty {
@@ -520,6 +528,9 @@ Please go to your subscriptions and cancel one of them!
       direction = .reverse
       term = SessionRegistry.shared[_viewportsKeys[idx - 1]]
     }
+    // subscript は実体が無ければ生成する。生成されたばかりの TermController は
+    // delegate が空で、exit（terminalHangup）もリサイズもこちらに届かない
+    term.delegate = self
     term.bgColor = view.backgroundColor ?? .black
     
     self._currentKey = term.meta.key
@@ -665,10 +676,6 @@ Please go to your subscriptions and cancel one of them!
 
   private var _mtTabBar: MTTabBarHost? = nil
   private var _mtTabBarLeading: NSLayoutConstraint? = nil
-  /// 接続コマンドから拾った alias（_createTerminal でセッションに紐付ける）
-  private var _mtPendingAlias: String? = nil
-  /// 新規接続に割り当てた tmux セッション名（_createTerminal でセッションに紐付ける）
-  private var _mtPendingTmuxName: String? = nil
   // 第3段（常時オーバーレイの遅延生成）: 以下 4 つの表示専用オーバーレイは
   // 起動時には生成せず、機能が初めて発火した瞬間（カード表示・長押し・スクラブ・終了案内）に
   // 初回だけ生成する。普段使い（未発火）ではビュー階層に足さず、タッチ層を軽く保つ。
@@ -927,8 +934,9 @@ Please go to your subscriptions and cancel one of them!
 
   /// Handoff で渡されたセッションを開く（07 #07）
   func mtOpenHandoff(_ payload: MTHandoff.Payload) {
-    _mtPendingAlias = payload.alias
-    _newShellAction(command: payload.command, animated: true)
+    // alias は payload が持っているものを使う。コマンドから読み取らせると、
+    // 復元コマンドの形によっては nil になって紐付けが消える
+    _newShellAction(command: payload.command, animated: true, alias: payload.alias)
     if let title = payload.title, let key = _currentKey {
       MTSessionsStore.shared.setTitle(title, for: key)
       _mtTabBarUpdate()
@@ -1217,28 +1225,19 @@ Please go to your subscriptions and cancel one of them!
     let view = MTSessionsView(
       items: items,
       currentKey: _currentKey,
+      // シートが閉じ終わってから次の操作に移る。切替も削除も内部で setViewControllers
+      // （ページ切替）を呼ぶため、シートの dismiss と重なると「タップしても切り替わらない・
+      // タブも消えない」症状になる。以前は固定 0.55 秒待っていたが、閉じるのが遅れると
+      // 次の提示が無音で捨てられ、速いと旧タブのキーボード復帰と正面衝突していた。
+      // 待ち時間を決め打ちせず、dismiss の completion で続ける（MTHostsView と同じ形）。
       onSelect: { [weak self] key in
-        // onNew / onDelete と同じ理由。行タップは dismiss() 直後に onSelect を呼ぶため、
-        // _moveToShell 内の setViewControllers（ページ切替）がシート dismiss と重なって
-        // 落ち、「タップしても該当セッションに切り替わらない」症状になる。閉じ終わって
-        // から切り替える。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-          self?._moveToShell(key: key)
-        }
+        self?.dismiss(animated: true) { self?._moveToShell(key: key) }
       },
       onNew: { [weak self] in
-        // 一覧シートの dismiss と競合しないよう、閉じ終わってから接続シートを開く
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-          self?._mtShowConnectSheet()
-        }
+        self?.dismiss(animated: true) { self?._mtShowConnectSheet() }
       },
       onDelete: { [weak self] key in
-        // onNew と同様、一覧シートの dismiss と競合しないよう閉じ終わってから削除する。
-        // 削除は内部で setViewControllers（ページ切替）を呼ぶため、シート dismiss と
-        // 重なると操作が落ちて「無反応・タブも消えない」症状になる。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-          self?._mtDeleteSession(key)
-        }
+        self?.dismiss(animated: true) { self?._mtDeleteSession(key) }
       }
     )
     let vc = UIHostingController(rootView: view)
@@ -1491,17 +1490,16 @@ Please go to your subscriptions and cancel one of them!
   private func _mtShowTmuxPicker(alias: String, kind: MTConnectKind) {
     let view = MTTmuxPickerView(
       alias: alias,
-      // ピッカーは選択時に `dismiss(); onAttach()/onNew()` を同じターンで呼ぶため、
       // シートの dismiss アニメーションと接続側の setViewControllers（ページ切替）が
-      // 重なって新規タブが前面に出ないことがある（アプリ再起動で復帰）。一覧シート
-      // （MTSessionsView の onSelect/onNew/onDelete）と同じく、閉じ終わってから接続する。
+      // 重なると、新規タブが前面に出ないことがある。一覧シート（MTSessionsView）と同じく、
+      // 閉じ終わってから接続する。待ち時間は決め打ちせず dismiss の completion で続ける。
       onAttach: { [weak self] names in
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+        self?.dismiss(animated: true) {
           self?._mtOpenTmuxSessions(alias: alias, kind: kind, names: names)
         }
       },
       onNew: { [weak self] in
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+        self?.dismiss(animated: true) {
           self?._newShellAction(command: "\(kind.command) \(alias)", animated: true)
         }
       },
@@ -1976,46 +1974,60 @@ extension SpaceController {
     currentTerm()?.scaleWithPich(pinch)
   }
   
-  private func _newShellAction(command: String = "", animated: Bool = true, display: Bool = true) {
+  /// - Parameter alias: 接続先ホスト。呼び出し側が知っているとき（Handoff）に渡す。
+  ///   省略するとコマンドから読み取る。
+  private func _newShellAction(command: String = "", animated: Bool = true, display: Bool = true,
+                               alias: String? = nil) {
     let params = MCPParams()
+    var boundAlias: String? = nil
+    var tmuxName: String? = nil
     if !command.isEmpty {
-      // MoshTerm: 接続先ホストをセッションに紐付ける（額縁・安全機能が参照、07 #02/#03/#04）
-      let alias = MTHostContext.parseAlias(fromCommand: command)
-      _mtPendingAlias = alias
+      // MoshTerm: 接続先ホストをセッションに紐付ける（額縁・安全機能が参照、07 #02/#03/#04）。
+      // 呼び出し側が渡してきた alias を優先する（Handoff の復元コマンドのように、
+      // parseAlias が読み取れない形だと nil で潰れてしまうため）。
+      boundAlias = alias ?? MTHostContext.parseAlias(fromCommand: command)
       // MoshTerm: 複数接続は別セッションにする（要件4）。bare な mosh 接続で tmux 自動
       // アタッチが有効なら、同じホストの生存セッションと衝突しないユニークな tmux 名を
       // 埋め込む。既に `--`（明示コマンド）があるものや再接続/Handoff の復元コマンドは触らない。
-      params.initialCommand = _mtAugmentWithUniqueTmux(command: command, alias: alias)
+      let augmented = _mtAugmentWithUniqueTmux(command: command, alias: boundAlias)
+      params.initialCommand = augmented.command
+      tmuxName = augmented.tmuxName
     }
     let payload = MCPSessionPayload(params: params)
-    _createTerminal(userActivity: nil, animated: animated, sessionPayload: payload, display: display)
+    _createTerminal(userActivity: nil, animated: animated, sessionPayload: payload,
+                    display: display, alias: boundAlias, tmuxName: tmuxName)
   }
 
   /// bare な `mosh <alias>` を、ユニークな tmux セッション名つきコマンドに変換する。
   /// 対象外（ローカル・SSH・既に `--` 付き・tmux 自動アタッチ無効）はそのまま返す。
-  /// 割り当てた名前は `_mtPendingTmuxName` に控え、`_createTerminal` でセッションに記録する。
-  private func _mtAugmentWithUniqueTmux(command: String, alias: String?) -> String {
-    _mtPendingTmuxName = nil
+  /// 割り当てた（または読み取った）名前は `tmuxName` で返し、`_createTerminal` が
+  /// セッションに記録する。
+  private func _mtAugmentWithUniqueTmux(command: String, alias: String?)
+    -> (command: String, tmuxName: String?)
+  {
     let words = command.split(separator: " ").map(String.init)
     // S17: ピッカーで `-- tmux new -A -s <name>` が既に焼き込まれている場合は、その名前を
     // 記録してそのまま通す（複数接続や再接続との整合のため MTTmuxSession に残す）。
-    if words.contains("--"), let sIdx = words.firstIndex(of: "-s"), sIdx + 1 < words.count {
-      _mtPendingTmuxName = words[sIdx + 1]
-      return command
+    // `-s` は `--` より後ろだけを見る。前を見ると、mosh / ssh 自身のオプション（`-s` を
+    // 取る形）の引数を tmux 名と取り違える。
+    if let sepIdx = words.firstIndex(of: "--") {
+      let tail = words[(sepIdx + 1)...]
+      if let sIdx = tail.firstIndex(of: "-s"), sIdx + 1 < tail.endIndex {
+        return (command, words[sIdx + 1])
+      }
+      return (command, nil)   // 明示コマンド付きは触らない
     }
     guard
       let alias,
       words.first == "mosh",          // mosh のみ（SSH は ssh_config 側で別対応）
-      !words.contains("--"),          // 既に明示コマンドがあるものは触らない
       let host = BKHosts.withHost(alias),
       host.tmuxAutoAttach?.boolValue == true
     else {
-      return command
+      return (command, nil)
     }
     let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
     let name = MTTmuxSession.shared.assignName(forAlias: alias, base: base)
-    _mtPendingTmuxName = name
-    return "\(command) -- tmux new -A -s \(name)"
+    return ("\(command) -- tmux new -A -s \(name)", name)
   }
 
   @objc func newShellAction() {
@@ -2100,7 +2112,7 @@ extension SpaceController {
       shadowWindow !== window {
 
       term.prepareForWindowMove()
-      _removeCurrentSpace(attachInput: false)
+      _removeCurrentSpace(attachInput: false, discard: false)   // 移すだけ。捨てない
       shadowWindow.makeKey()
       shadowWindow.spaceController._addTerm(term: term)
       return
@@ -2127,7 +2139,7 @@ extension SpaceController {
 
 
     term.prepareForWindowMove()
-    _removeCurrentSpace(attachInput: false)
+    _removeCurrentSpace(attachInput: false, discard: false)   // 移すだけ。捨てない
     nextSpaceCtrl._addTerm(term: term)
     nextWindow.makeKey()
   }
@@ -2507,6 +2519,9 @@ extension SpaceController {
     }
 
     let term: TermController = SessionRegistry.shared[key]
+    // 同上。復元直後など実体が無いキーへ切り替えると、生成された TermController の
+    // delegate が空のままになる
+    term.delegate = self
     let direction: UIPageViewController.NavigationDirection = currentIdx < idx ? .forward : .reverse
 
     _presentViewport(term, direction: direction, animated: animated) { [weak self] _ in

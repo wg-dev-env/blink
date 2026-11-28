@@ -77,13 +77,13 @@ struct MTTmuxPickerView: View {
       List {
         Section {
           Button {
-            dismiss(); onNew()
+            onNew()   // 閉じるのは SpaceController 側
           } label: {
             Label("新しいセッションを作成", systemImage: "plus.circle")
           }
           if !sessions.isEmpty {
             Button {
-              dismiss(); onAttach(sessions.map(\.name))
+              onAttach(sessions.map(\.name))   // 閉じるのは SpaceController 側
             } label: {
               Label("すべて開く（\(sessions.count)）", systemImage: "square.on.square")
             }
@@ -162,7 +162,7 @@ struct MTTmuxPickerView: View {
                 Button("開く（\(selected.count)）") {
                   let names = sessions.map(\.name).filter { selected.contains($0) }
                   guard !names.isEmpty else { selecting = false; return }
-                  dismiss(); onAttach(names)
+                  onAttach(names)   // 閉じるのは SpaceController 側
                 }
                 .disabled(selected.isEmpty)
               }
@@ -259,7 +259,7 @@ struct MTTmuxPickerView: View {
       if selecting {
         if isChecked { selected.remove(session.name) } else { selected.insert(session.name) }
       } else {
-        dismiss(); onAttach([session.name])
+        onAttach([session.name])   // 閉じるのは SpaceController 側
       }
     }
     .onLongPressGesture {

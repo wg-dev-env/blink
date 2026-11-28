@@ -193,7 +193,9 @@ struct MTSessionsView: View {
         }
         ToolbarItem(placement: .navigationBarTrailing) {
           Button {
-            dismiss()
+            // 閉じるのは SpaceController 側（dismiss の completion で次を出す）。
+            // ここで dismiss して固定秒数待つやり方だと、閉じ終わる前に次の提示が
+            // 走って無音で捨てられることがある
             onNew()
           } label: {
             Label("新規", systemImage: "plus")
@@ -209,8 +211,7 @@ struct MTSessionsView: View {
       Button("削除", role: .destructive) {
         let key = item.key
         pendingDelete = nil
-        onDelete(key)
-        dismiss()
+        onDelete(key)   // 閉じるのは SpaceController 側
       }
       Button("キャンセル", role: .cancel) { pendingDelete = nil }
     } message: { item in
@@ -280,8 +281,7 @@ struct MTSessionsView: View {
     .padding(.vertical, 6)
     .contentShape(Rectangle())
     .onTapGesture {
-      dismiss()
-      onSelect(item.key)
+      onSelect(item.key)   // 閉じるのは SpaceController 側
     }
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
