@@ -1687,11 +1687,11 @@ Please go to your subscriptions and cancel one of them!
     
     if term.termView.rows == 0 && term.termView.cols == 0 {
       hud.label.numberOfLines = 1
-      hud.label.text = title ?? "MoshTerm"
+      hud.label.text = title ?? "Iroha"
     } else {
       let geometry = "\(term.termView.cols)×\(term.termView.rows)"
       hud.label.numberOfLines = 2
-      hud.label.text = "\(title ?? "MoshTerm")\n\(geometry)"
+      hud.label.text = "\(title ?? "Iroha")\n\(geometry)"
       
       sceneTitle += " | " + geometry
     }
