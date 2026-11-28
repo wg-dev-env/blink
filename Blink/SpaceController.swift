@@ -78,6 +78,9 @@ class SpaceController: UIViewController {
     let completion: ((Bool) -> Void)?
   }
   private var _pendingViewport: _PendingViewport? = nil
+  /// 表示要求 1 回ぶんの世代。UIKit の completion と保険のタイムアウトのうち、
+  /// 先に来た方だけが後始末を行うための札（`_finishPresentViewport`）。
+  private var _viewportGeneration: Int = 0
   var stuckKeyCode: KeyCode? = nil
   
   private var _snippetsVC: SnippetsViewController? = nil
@@ -501,6 +504,7 @@ Please go to your subscriptions and cancel one of them!
     SessionRegistry.shared.remove(forKey: currentKey)
     MTSessionPurge.purge(currentKey)
     _viewportsKeys.remove(at: idx)
+    _mtDropPending(for: currentKey)
     if _viewportsKeys.isEmpty {
       _newShellAction(animated: false)
       return
@@ -1298,6 +1302,7 @@ Please go to your subscriptions and cancel one of them!
     if let idx = _viewportsKeys.firstIndex(of: key) {
       _viewportsKeys.remove(at: idx)
     }
+    _mtDropPending(for: key)
     // UIPageViewController(.scroll) は dataSource から取った前後ページを内部にキャッシュし、
     // ビュー階層にも持つ。隣のタブを閉じると終了済み・registry から外れた TermController が
     // そこに残り、その後スワイプすると dataSource と食い違って内部不整合になる。
@@ -1704,6 +1709,12 @@ extension SpaceController: UIPageViewControllerDelegate {
 
     guard let termController = pageViewController.viewControllers?.first as? TermController
     else {
+      return
+    }
+    // スワイプの最中に遷移先のタブが閉じられていることがある（exit・切断・別ウィンドウへ移動）。
+    // 消えたキーを _currentKey に書くと firstIndex(of:) が常に nil になり、以後タブ切替も
+    // タブを閉じる操作も無音で効かなくなる。_moveToShell 側と同じ守りをここにも置く。
+    guard _viewportsKeys.contains(termController.meta.key) else {
       return
     }
     termController.resumeIfNeeded()
@@ -2336,16 +2347,53 @@ extension SpaceController {
       return
     }
 
+    // すでにこのページを表示している場合、UIPageViewController は遷移を行わないため
+    // completion が来ない（animated の指定にかかわらず）。待つ理由も無いので、同期で
+    // 入れ直して（`_mtCloseSession` が狙っている .scroll のページキャッシュ再構築が目的）
+    // その場で完了させる。ここを completion 任せにすると、完了が来ないまま
+    // `_spaceControllerAnimating` が立ち続け、以後の表示要求がすべて保留される。
+    if (_viewportsController.viewControllers?.first as? TermController)?.meta.key == term.meta.key {
+      _viewportsController.setViewControllers([term], direction: direction, animated: false, completion: nil)
+      completion?(true)
+      return
+    }
+
     _spaceControllerAnimating = true
+    _viewportGeneration += 1
+    let generation = _viewportGeneration
+
+    // 保険。UIPageViewController は遷移が起きないと completion を呼ばないことがある
+    // （同じページの指定・ビューがウィンドウ階層に無い・背面のシーンなど）。その場合
+    // `_spaceControllerAnimating` が立ったままになり、以後の表示要求がすべて保留されて
+    // アプリ再起動以外に戻せなくなる。一定時間来なければ自分で後始末する。
+    // アニメーションは 0.3 秒前後なので、2 秒待てば本物の完了を追い越すことはない。
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+      self?._finishPresentViewport(generation: generation, animated: animated,
+                                   didComplete: false, completion: completion)
+    }
+
     _viewportsController.setViewControllers([term], direction: direction, animated: animated) { [weak self] didComplete in
       guard let self = self else {
         completion?(didComplete)
         return
       }
-      completion?(didComplete)
-      self._spaceControllerAnimating = false
-      self._applyPendingViewportIfNeeded(animated: animated)
+      self._finishPresentViewport(generation: generation, animated: animated,
+                                  didComplete: didComplete, completion: completion)
     }
+  }
+
+  /// 表示要求 1 回ぶんの後始末。UIKit の completion と保険のタイムアウトの
+  /// どちらが先に来ても、世代が一致した一方だけが通る（completion は必ず 1 回だけ呼ぶ）。
+  private func _finishPresentViewport(generation: Int,
+                                     animated: Bool,
+                                     didComplete: Bool,
+                                     completion: ((Bool) -> Void)?) {
+    guard _spaceControllerAnimating, _viewportGeneration == generation else { return }
+    _viewportGeneration += 1   // 同じ遷移の 2 度目を弾く
+    // 保留分の消化より先に呼び出し元の後始末を通す（_displayHUD など）。
+    completion?(didComplete)
+    _spaceControllerAnimating = false
+    _applyPendingViewportIfNeeded(animated: animated)
   }
 
   /// アニメーション完了後、保留分を 1 件だけ消化する。
@@ -2353,6 +2401,14 @@ extension SpaceController {
   private func _applyPendingViewportIfNeeded(animated: Bool) {
     if let pending = _pendingViewport {
       _pendingViewport = nil
+      // 保留している間にそのタブが閉じられていることがある。terminate 済みで registry から
+      // 外れた TermController を setViewControllers に渡すと、dataSource と食い違って
+      // UIPageViewController が内部不整合を起こす。待っている呼び出し元は止めない。
+      guard _viewportsKeys.contains(pending.term.meta.key) else {
+        pending.completion?(false)
+        _applyPendingMoveIfNeeded(animated: animated)
+        return
+      }
       _presentViewport(pending.term,
                        direction: pending.direction,
                        animated: pending.animated,
@@ -2363,6 +2419,18 @@ extension SpaceController {
   }
 
   private func _moveToShell(key: UUID, animated: Bool = true) {
+    // すでにそのタブを表示しているなら何もしない。UIPageViewController に「今と同じ
+    // ページ」を渡すと遷移が起きず completion が呼ばれないため、`_spaceControllerAnimating`
+    // が true のまま戻らず、以後の新規タブ・タブ切替がすべて無音で保留されていた
+    // （復帰手段がアプリ再起動しかない）。タブバー・サイドバー・セッション一覧・⌘1〜12 は
+    // どれも「今いるタブを選ぶ」操作ができるうえ、タブの「ダブルタップで名前を変更」は
+    // 1 打目が必ずここを通るため、普通に使っていて踏む。
+    // 画面と `_currentKey` がずれている場合は入れ直したいので、両方そろったときだけ返す。
+    if key == _currentKey,
+       (_viewportsController.viewControllers?.first as? TermController)?.meta.key == key {
+      return
+    }
+
     // アニメーション中の再入を抑止する。連打・スワイプ中のタップは「最後の指定」だけを
     // 完了後に 1 件適用する（last-wins）。切替先の向きは適用時に計算し直したいので、
     // ここは _pendingViewport ではなくキーだけを保留する。
@@ -2392,6 +2460,24 @@ extension SpaceController {
       self._currentKey = term.meta.key
       self._displayHUD()
       self._refocusCurrentTermSoon()
+    }
+  }
+
+  /// 閉じたセッションを保留（表示待ち・切替待ち）から外す。
+  /// 残したままだと、アニメーション完了後に消えたタブへ切り替えようとしてしまう。
+  private func _mtDropPending(for key: UUID) {
+    if _pendingViewport?.term.meta.key == key {
+      let pending = _pendingViewport
+      _pendingViewport = nil
+      // 待っている呼び出し元は止めないが、同じターンでは返さない。この時点の
+      // `_currentKey` はまだ閉じたキーを指しており、completion の中の `_displayHUD()`
+      // などが `currentTerm()` を呼ぶと、SessionRegistry の subscript（無ければ生成する）が
+      // 消したはずのセッションを作り直してしまう。呼び出し元が `_currentKey` と
+      // `_viewportsKeys` を整え終わってから返す。
+      DispatchQueue.main.async { pending?.completion?(false) }
+    }
+    if _pendingMoveKey == key {
+      _pendingMoveKey = nil
     }
   }
 
