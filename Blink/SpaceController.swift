@@ -597,6 +597,47 @@ Please go to your subscriptions and cancel one of them!
     view.window?.endEditing(true)
   }
 
+  /// シート（設定・接続・一覧など）を出す共通の口。
+  ///
+  /// 直前のシートが閉じ切っていないと `present` は UIKit に無音で捨てられる。その状態で
+  /// `_mtDismissKeyboardForSheet()` だけ済ませていると、ブロックを降ろす契機（dismiss）が
+  /// 来ないため端末に打てないまま取り残される。出せると確定してからブロックする。
+  private func _mtPresentSheet(_ vc: UIViewController) {
+    guard presentedViewController == nil else {
+      // 閉じ切っていなければ閉じてから出し直す（1 回だけ。それでも駄目なら黙らず知らせる）
+      dismiss(animated: true) { [weak self] in
+        guard let self else { return }
+        guard self.presentedViewController == nil else {
+          self._mtToast("前の画面が閉じ切っていません。もう一度どうぞ")
+          return
+        }
+        self._mtDismissKeyboardForSheet()
+        self.present(vc, animated: true)
+      }
+      return
+    }
+    _mtDismissKeyboardForSheet()
+    present(vc, animated: true)
+  }
+
+  /// シートのために立てた入力ブロックを、このウィンドウのセッションすべてから降ろす。
+  ///
+  /// `_mtDismissKeyboardForSheet()` は「そのときのカレント」に立てるが、降ろすのは
+  /// シートが閉じたあとの「そのときのカレント」。間にタブが変わると相手が食い違い、
+  /// 旧タブだけブロックが立ったまま残って、戻るとキーボードもペーストも効かなくなる
+  /// （接続シートから新しいタブを開くと必ずこうなる）。立てた相手を覚えるのではなく、
+  /// 全タブから降ろして取り残しを無くす。生成しない取得を使う（subscript は実体化する）。
+  private func _mtClearSheetInputBlock() {
+    for key in _viewportsKeys {
+      let term: TermController? = SessionRegistry.shared.sessionFromIndexWith(key: key)
+      term?.shouldBlockFirstResponder = false
+    }
+    // Snips 入力モード中は、現在のタブだけブロックを戻す（こちらは別の責務）
+    if !canTerminalBecomeFirstResponder {
+      currentTerm()?.shouldBlockFirstResponder = true
+    }
+  }
+
   /// タブ切替直後に端末がファーストレスポンダに復帰しない問題への対策（MoshTerm）。
   /// タブ（SwiftUI ボタン）のタップ処理と端末の becomeFirstResponder が競合し、Mosh のように
   /// 復帰が重いセッションでは定着タイミングを逃すことがある（ローカルや画面タップは競合なく成功する）。
@@ -607,7 +648,8 @@ Please go to your subscriptions and cancel one of them!
     // ここで戻さないと直後の _attachInputToCurrentTerm がフォーカスを取れない。
     // この関数はシートが完全に閉じた時（presentedViewController == nil）だけ呼ばれるため、
     // 連鎖提示の途中で誤って解除されることはない。
-    currentTerm()?.shouldBlockFirstResponder = false
+    // カレントだけでなく全タブから降ろす（立てた相手と降ろす相手の食い違い対策）。
+    _mtClearSheetInputBlock()
     _attachInputToCurrentTerm()
     DispatchQueue.main.async { [weak self] in self?._attachInputToCurrentTerm() }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
@@ -635,6 +677,7 @@ Please go to your subscriptions and cancel one of them!
   private var _mtScrubHost: UIViewController? = nil
   private var _mtScrubCancellable: AnyCancellable? = nil
   private var _mtStateCancellable: AnyCancellable? = nil
+  private var _mtHiddenCancellable: AnyCancellable? = nil
   private var _mtSnapshotTimer: Timer? = nil
   private var _mtShieldTimer: Timer? = nil
   private var _mtShieldCancellable: AnyCancellable? = nil
@@ -855,6 +898,31 @@ Please go to your subscriptions and cancel one of them!
         }
         self._mtTakeSnapshot(reason: reason)
       }
+
+    // 「隠す」で表示中のタブが隠れたら、見えている別のタブへ移る。
+    // 隠したタブはタブバーにもサイドバーにも出なくなるのに、画面にはそのまま残り、
+    // _currentKey も隠したセッションを指し続ける（閉じることも名前を変えることも
+    // できない状態になる）。隠す操作はタブバー・サイドバー・セッション一覧の
+    // 3 か所がストアを直接触るため、呼び出し側ごとに面倒を見るのではなくここで受ける。
+    _mtHiddenCancellable = MTSessionsStore.shared.$hiddenKeys
+      .removeDuplicates()
+      .sink { [weak self] hidden in
+        guard let self, let key = self._currentKey, hidden.contains(key) else { return }
+        // @Published の発行中にストアを触り返さないよう、次のターンに回す
+        DispatchQueue.main.async { [weak self] in
+          guard let self, let key = self._currentKey,
+                MTSessionsStore.shared.hiddenKeys.contains(key) else { return }
+          guard let next = self._viewportsKeys.first(where: {
+            $0 != key && !MTSessionsStore.shared.hiddenKeys.contains($0)
+          }) else {
+            // 移る先が無い＝全部隠れる。操作できる画面が無くなるので隠さない
+            MTSessionsStore.shared.unhide(key)
+            self._mtToast("最後の 1 つは隠せません")
+            return
+          }
+          self._moveToShell(key: next)
+        }
+      }
   }
 
   /// Handoff で渡されたセッションを開く（07 #07）
@@ -1074,8 +1142,7 @@ Please go to your subscriptions and cancel one of them!
     let vc = UIHostingController(rootView: MTCommandBlocksView(sessionKey: _currentKey))
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     vc.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(vc, animated: true)
+    _mtPresentSheet(vc)
   }
 
   /// コマンドライブラリ（S19）をシートで開く。選択で現在セッションへ改行なし挿入。
@@ -1085,8 +1152,7 @@ Please go to your subscriptions and cancel one of them!
     }))
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     vc.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(vc, animated: true)
+    _mtPresentSheet(vc)
   }
 
   /// キーボードショートカット一覧（チートシート）をシートで開く（⌘/ または「…」メニュー）
@@ -1096,8 +1162,7 @@ Please go to your subscriptions and cancel one of them!
     let vc = UIHostingController(rootView: MTShortcutsView())
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     vc.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(vc, animated: true)
+    _mtPresentSheet(vc)
   }
 
   /// ドラフトの行をまとめて送る（復帰後）
@@ -1181,8 +1246,7 @@ Please go to your subscriptions and cancel one of them!
     // 外観も端末のテーマに追従しない
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     vc.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(vc, animated: true)
+    _mtPresentSheet(vc)
   }
 
   /// サイドバー（06 §7、幅 264pt、⌘⇧S で開閉）。タブバーとモデルを共有する。
@@ -1256,8 +1320,7 @@ Please go to your subscriptions and cancel one of them!
     navController.setViewControllers([content], animated: false)
     navController.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     navController.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(navController, animated: true)
+    _mtPresentSheet(navController)
   }
 
   /// セッション名の手動変更（タブ長押し →「名前を変更」）。シェルの自動タイトルより優先される。
@@ -1366,13 +1429,12 @@ Please go to your subscriptions and cancel one of them!
     present(alert, animated: true)
   }
 
-  /// 現在のセッションを非表示にして、見えている別のセッションへ移る（⌘⇧H）
+  /// 現在のセッションを非表示にする（⌘⇧H）。
+  /// 見えている別のセッションへ移る処理は `_mtHiddenCancellable` が受け持つ
+  /// （タブ長押し・サイドバー・セッション一覧からの「隠す」と動きを揃えるため）。
   private func _mtHideCurrentSession() {
     guard let key = _currentKey else { return }
     MTSessionsStore.shared.hide(key)
-    if let next = _viewportsKeys.first(where: { $0 != key && !MTSessionsStore.shared.hiddenKeys.contains($0) }) {
-      _moveToShell(key: next)
-    }
   }
 
   /// 接続先を選ぶシート（06 §5.1・§6.3）。ホストを選んで Mosh/SSH 接続、
@@ -1408,8 +1470,7 @@ Please go to your subscriptions and cancel one of them!
     navController.setViewControllers([content], animated: false)
     navController.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     navController.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(navController, animated: true)
+    _mtPresentSheet(navController)
   }
 
   /// 接続の共通入口（接続シート・サイドバー）。S17: tmux 自動アタッチ ON の mosh ホストで
@@ -1458,8 +1519,7 @@ Please go to your subscriptions and cancel one of them!
     let content = UIHostingController(rootView: view)
     content.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     content.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(content, animated: true)
+    _mtPresentSheet(content)
   }
 
   /// ピッカーでサーバーの tmux セッションを削除（kill）したとき、その名前に紐づく
@@ -1534,8 +1594,7 @@ Please go to your subscriptions and cancel one of them!
     let content = UIHostingController(rootView: MTSFTPBrowserView(alias: alias))
     content.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
     content.modalPresentationStyle = .pageSheet
-    _mtDismissKeyboardForSheet()
-    present(content, animated: true)
+    _mtPresentSheet(content)
   }
 
   private func _mtTabBarUpdate() {
