@@ -81,6 +81,49 @@ class SpaceController: UIViewController {
   /// 表示要求 1 回ぶんの世代。UIKit の completion と保険のタイムアウトのうち、
   /// 先に来た方だけが後始末を行うための札（`_finishPresentViewport`）。
   private var _viewportGeneration: Int = 0
+  /// 指でのスワイプによるページ遷移の最中か（`willTransitionTo` 〜 `didFinishAnimating`）。
+  ///
+  /// スワイプ中・指を離したあとの減速中に `setViewControllers` を呼ぶと、UIPageViewController
+  /// の内部（`_UIQueuingScrollView`）が "Duplicate states in queue" の例外で落ちる
+  /// （シミュレータで、スワイプしながらタブをタップして再現）。ボタンでの切替は
+  /// `_spaceControllerAnimating` で直列化していたが、スワイプは UIKit が自分で始めるので
+  /// その旗が立たず、守りの外にあった。スワイプ中も「表示が動いている最中」として扱い、
+  /// 要求は保留して終わってから 1 件だけ適用する。
+  private var _mtSwipeActive: Bool = false
+  /// スワイプ 1 回ぶんの世代。保険のタイムアウトが古いスワイプを片付けないための札
+  private var _mtSwipeGeneration: Int = 0
+  /// 表示（ページ）が動いている最中か。ボタンでの切替のアニメーション中か、スワイプ中。
+  /// 指を置いた直後は `willTransitionTo` がまだ来ていないことがあるので、ページの
+  /// スクロールビュー自体の状態（指が触れている・動いている・減速中）も見る
+  private var _viewportBusy: Bool {
+    if _spaceControllerAnimating || _mtSwipeActive { return true }
+    guard let scroll = _mtPageScrollView else { return false }
+    return scroll.isTracking || scroll.isDragging || scroll.isDecelerating
+  }
+  /// UIPageViewController(.scroll) が内部に持つスクロールビュー
+  private var _mtPageScrollView: UIScrollView? {
+    _viewportsController.view.subviews.lazy.compactMap { $0 as? UIScrollView }.first
+  }
+  /// 保留した表示要求を、表示が落ち着いたら適用するための見張り
+  private var _mtDrainTimer: Timer? = nil
+
+  /// 表示が動いている最中に保留した要求を、落ち着き次第 1 件適用する。
+  ///
+  /// アニメーションの完了・スワイプの完了の通知でも適用するが、通知が来ない形で
+  /// 塞がっていた場合（指を置いただけで離した、など）に保留が残り続けるのを防ぐ。
+  private func _mtDrainPendingWhenIdle() {
+    guard _mtDrainTimer == nil else { return }
+    _mtDrainTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] timer in
+      guard let self else { timer.invalidate(); return }
+      if self._pendingViewport == nil && self._pendingMoveKey == nil {
+        timer.invalidate(); self._mtDrainTimer = nil
+        return
+      }
+      guard !self._viewportBusy else { return }
+      timer.invalidate(); self._mtDrainTimer = nil
+      self._applyPendingViewportIfNeeded(animated: true)
+    }
+  }
   var stuckKeyCode: KeyCode? = nil
   
   private var _snippetsVC: SnippetsViewController? = nil
@@ -491,12 +534,23 @@ Please go to your subscriptions and cancel one of them!
     _currentKey = term.meta.key
 
     _presentViewport(term, direction: .forward, animated: animated) { [weak self] didComplete in
+      // 同上。タブ切替のアニメーション中に作った新規タブは表示が保留され、その間に
+      // 切替の完了処理が `_currentKey` を上書きする。表示が終わった時点で書き直す
+      // （後から来た要求に押し出されて表示されなかった場合は書かない）
+      if let self, self._viewportsKeys.contains(term.meta.key), self._mtIsShowing(term) {
+        self._currentKey = term.meta.key
+      }
       self?._displayHUD()
       self?._attachInputToCurrentTerm()
       completion?(didComplete)
     }
   }
   
+  /// ページとして今表示しているのがこのタブか
+  private func _mtIsShowing(_ term: TermController) -> Bool {
+    (_viewportsController.viewControllers?.first as? TermController)?.meta.key == term.meta.key
+  }
+
   func _closeCurrentSpace() {
     currentTerm()?.terminate()
     _removeCurrentSpace()
@@ -548,6 +602,13 @@ Please go to your subscriptions and cancel one of them!
       // 効かなかった（同じタブを選び直しても早期 return で直らない）
       if let self, self._viewportsKeys.contains(term.meta.key) {
         term.resumeIfNeeded()
+        // 表示が終わった時点でもう一度書く。この表示がタブ切替のアニメーション中に保留
+        // されていた場合、先に終わった切替の完了処理が `_currentKey` を切替先で上書きして
+        // いる。そのままだと画面はこのタブなのに、入力とタブの強調は別のタブへ行く。
+        // 後から来た要求に押し出されて表示されなかった場合は書かない
+        if self._mtIsShowing(term) {
+          self._currentKey = term.meta.key
+        }
       }
       self?._displayHUD()
       if attachInput {
@@ -1801,11 +1862,40 @@ extension SpaceController: UIStateRestorable {
 
 // MARK: UIPageViewControllerDelegate
 extension SpaceController: UIPageViewControllerDelegate {
+  /// 指でのスワイプが始まった。終わる（`didFinishAnimating`）まで表示要求を保留する
+  public func pageViewController(
+    _ pageViewController: UIPageViewController,
+    willTransitionTo pendingViewControllers: [UIViewController]) {
+    _mtSwipeActive = true
+    _mtSwipeGeneration += 1
+    let generation = _mtSwipeGeneration
+    // 保険。終了の通知が来ないと旗が立ったままになり、以後の新規タブ・タブ切替が
+    // すべて保留されて戻せなくなる。指を置いたまま止めている時間も含めて十分に待つ
+    DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) { [weak self] in
+      guard let self, self._mtSwipeActive, self._mtSwipeGeneration == generation else { return }
+      self._mtFinishSwipe()
+    }
+  }
+
+  /// スワイプの終わり。旗を降ろす。スワイプ中に保留した表示要求は見張り
+  /// （`_mtDrainPendingWhenIdle`）が、スクロールが完全に止まってから 1 件だけ適用する
+  /// （UIPageViewController の通知の中から `setViewControllers` を呼ばない）
+  private func _mtFinishSwipe() {
+    _mtSwipeActive = false
+    _mtSwipeGeneration += 1
+    if _pendingViewport != nil || _pendingMoveKey != nil {
+      _mtDrainPendingWhenIdle()
+    }
+  }
+
   public func pageViewController(
     _ pageViewController: UIPageViewController,
     didFinishAnimating finished: Bool,
     previousViewControllers: [UIViewController],
     transitionCompleted completed: Bool) {
+    // 途中で引き返した（completed == false）場合も、スワイプは終わっている
+    _mtFinishSwipe()
+
     guard completed else {
       return
     }
@@ -2148,7 +2238,7 @@ extension SpaceController {
       let session = view.window?.windowScene?.session,
       let idx = sessions.firstIndex(of: session)?.advanced(by: 1),
       let term = currentTerm(),
-      _spaceControllerAnimating == false
+      _viewportBusy == false
     else  {
         return
     }
@@ -2181,7 +2271,7 @@ extension SpaceController {
       let delegate = nextScene.delegate as? SceneDelegate,
       let nextWindow = delegate.window,
       let nextSpaceCtrl = nextWindow.rootViewController as? SpaceController,
-      nextSpaceCtrl._spaceControllerAnimating == false
+      nextSpaceCtrl._viewportBusy == false
     else {
       return
     }
@@ -2457,13 +2547,14 @@ extension SpaceController {
                                 direction: UIPageViewController.NavigationDirection,
                                 animated: Bool,
                                 completion: ((Bool) -> Void)? = nil) {
-    guard !_spaceControllerAnimating else {
+    guard !_viewportBusy else {
       // 先に保留していた要求は捨てるが、待っている呼び出し元が止まらないよう完了は返す
       _pendingViewport?.completion?(false)
       _pendingViewport = _PendingViewport(term: term,
                                           direction: direction,
                                           animated: animated,
                                           completion: completion)
+      _mtDrainPendingWhenIdle()
       return
     }
 
@@ -2479,6 +2570,10 @@ extension SpaceController {
     }
 
     _spaceControllerAnimating = true
+    // 切替のアニメーション中は指でのスワイプを始めさせない。アニメーション中に
+    // スワイプが始まると、UIPageViewController の内部が食い違って落ちる
+    // （"Don't know about flushed view"。シミュレータで再現）
+    _setPageViewControllerScrollEnabled(false)
     _viewportGeneration += 1
     let generation = _viewportGeneration
 
@@ -2513,6 +2608,7 @@ extension SpaceController {
     // 保留分の消化より先に呼び出し元の後始末を通す（_displayHUD など）。
     completion?(didComplete)
     _spaceControllerAnimating = false
+    _setPageViewControllerScrollEnabled(canSwitchPages)
     _applyPendingViewportIfNeeded(animated: animated)
   }
 
@@ -2554,8 +2650,9 @@ extension SpaceController {
     // アニメーション中の再入を抑止する。連打・スワイプ中のタップは「最後の指定」だけを
     // 完了後に 1 件適用する（last-wins）。切替先の向きは適用時に計算し直したいので、
     // ここは _pendingViewport ではなくキーだけを保留する。
-    if _spaceControllerAnimating {
+    if _viewportBusy {
       _pendingMoveKey = key
+      _mtDrainPendingWhenIdle()
       return
     }
 
