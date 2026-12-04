@@ -88,7 +88,20 @@ final class MTKanaIME: ObservableObject {
   /// 直近にハードウェアキー経路で切り替えた時刻（同じ打鍵が NUL でも届くため二重切替を防ぐ）
   private var lastHardwareToggle: TimeInterval = 0
 
+  /// 学習を更新したが、まだ保存していないか
+  private var learningDirty = false
+  /// 打鍵が落ち着いたら保存するための予約
+  private var learningSaveWork: DispatchWorkItem?
+  /// 最後の確定から保存までの待ち時間。続けて打っている間は保存を挟まない
+  private static let learningSaveDelay: TimeInterval = 2
+
   private init() {
+    // アプリが背景へ回るときは、待たずに保存する（そのまま終了させられることがある）
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.saveLearningIfNeeded()
+    }
     #if BLINK_PUBLISHING_OPTION_DEVELOPER
     // シミュレータ検証用（S24）: 切替キーが HID 注入できないため、
     // `simctl launch <udid> com.wgdevenv.moshterm -MTKanaIMEAutoOn YES` で起動時から ON にできる
@@ -152,7 +165,38 @@ final class MTKanaIME: ObservableObject {
 
   /// 学習のリセット（設定画面から）
   func resetLearning() {
+    learningSaveWork?.cancel()
+    learningDirty = false
     ensureConverter().resetMemory()
+  }
+
+  // MARK: - 学習の保存
+  //
+  // azooKey の `updateLearningData` はメモリ上の学習を更新するだけで、
+  // `commitUpdateLearningData` を呼ぶまでファイルへ書かない。以前は呼んでいなかったため、
+  // 学習はアプリを終了すると消え、毎回まっさらな候補順から始まっていた（単体で実測:
+  // 保存しないと次の起動で元の第 1 候補のまま、保存すると選んだ候補が第 1 候補になる）。
+  //
+  // 保存は学習ファイル全体の書き直しで、実測 2〜3 ms（学習が増えると伸びる）。確定の
+  // たびに打鍵の途中で挟まないよう、最後の確定から少し待ってまとめて保存する。
+  // かなを OFF にしたとき・アプリが背景へ回るときは待たずに保存する。
+
+  /// 確定で学習を更新したあとに呼ぶ。打鍵が落ち着いたら保存する
+  private func scheduleLearningSave() {
+    learningDirty = true
+    learningSaveWork?.cancel()
+    let work = DispatchWorkItem { [weak self] in self?.saveLearningIfNeeded() }
+    learningSaveWork = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.learningSaveDelay, execute: work)
+  }
+
+  /// 未保存の学習があれば保存する（メインスレッドから呼ぶ。変換器はスレッドをまたげない）
+  private func saveLearningIfNeeded() {
+    learningSaveWork?.cancel()
+    learningSaveWork = nil
+    guard learningDirty, let converter else { return }
+    learningDirty = false
+    converter.commitUpdateLearningData()
   }
 
   // MARK: - ON / OFF
@@ -171,6 +215,7 @@ final class MTKanaIME: ObservableObject {
     clearComposition()
     active = false
     MTInputModeCenter.shared.setInAppKana(false)
+    saveLearningIfNeeded()
   }
 
   /// JIS 外付けキーボードのかな（Lang1）/英数（Lang2）キー（KBWebView.pressesBegan から）。
@@ -349,6 +394,7 @@ final class MTKanaIME: ObservableObject {
       let candidate = lastResults[selectedIndex]
       converter.setCompletedData(candidate)
       converter.updateLearningData(candidate)
+      scheduleLearningSave()
     }
     clearComposition()
     return text
