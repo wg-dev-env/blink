@@ -37,6 +37,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface KBWebViewBase : WKWebView
 
+/// MoshTerm: キーボードの組み立て直し（`reloadInputViews`）を、UIKit 内部の例外で
+/// 落ちないように包んで呼ぶ。対象が自分自身でないとき（WKWebView の内側のビューなど）用。
+/// 自分自身への `reloadInputViews` は override 済みなのでそのまま呼んでよい。
++ (void)mtSafeReloadInputViews:(UIResponder *)responder context:(NSString *)context;
+
 @property (readonly) UIKeyModifierFlags trackingModifierFlags;
 
 - ( UIView * _Nullable )selectionView;

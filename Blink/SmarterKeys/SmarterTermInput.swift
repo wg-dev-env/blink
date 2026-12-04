@@ -122,7 +122,9 @@ import Combine
         // Reload input views later. Fixes crash for detaching/attaching KB
         if let contentView = self.contentView() {
           DispatchQueue.main.async {
-            contentView.reloadInputViews()
+            // MoshTerm: 内側のビューへの組み立て直しも、例外で落ちないように包む
+            KBWebViewBase.mtSafeReloadInputViews(
+              contentView, context: "reloadInputViews（スマートキーの取り付け）")
           }
         }
         
@@ -270,7 +272,11 @@ import Combine
   func _removeSmartKeys() {
     if let _ = _inputAccessoryView as? KBAccessoryView {
       _inputAccessoryView = UIView(frame: .zero)
-      self.contentView()?.reloadInputViews()      
+      // MoshTerm: 同上
+      if let contentView = self.contentView() {
+        KBWebViewBase.mtSafeReloadInputViews(
+          contentView, context: "reloadInputViews（スマートキーの取り外し）")
+      }
     }
     
     guard let item = contentView()?.inputAssistantItem
