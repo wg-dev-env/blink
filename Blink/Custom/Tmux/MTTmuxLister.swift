@@ -179,11 +179,15 @@ actor MTTmuxLister {
 
   /// BKHosts の設定で Citadel の SSHClient を確立する（SFTP と同じ鍵/ホスト鍵解決）。
   static func connectClient(alias: String) async throws -> SSHClient {
-    guard let host = BKHosts.withHost(alias) else { throw MTSSHError.hostNotFound }
-    let hostName = host.hostName ?? alias
-    let port = host.port?.intValue ?? 22
-    let user = (host.user?.isEmpty == false ? host.user : nil) ?? NSUserName()
-    let auth = try authMethod(for: host, user: user)
+    // ホスト設定（BKHosts / BKPubKey）はメインスレッドで読む。どちらも静的な配列を
+    // ロックなしで列挙するので、ここ（actor・バックグラウンド）で読んでいる最中に
+    // メインでホストを追加・削除されると「列挙中に変更された」例外で落ちる
+    let (hostName, port, auth): (String, Int, SSHAuthenticationMethod) = try await MainActor.run {
+      guard let host = BKHosts.withHost(alias) else { throw MTSSHError.hostNotFound }
+      let user = (host.user?.isEmpty == false ? host.user : nil) ?? NSUserName()
+      return (host.hostName ?? alias, host.port?.intValue ?? 22,
+              try authMethod(for: host, user: user))
+    }
     // ホスト鍵は SFTP と同じ検証（known_hosts 照合つき TOFU。MTSFTPClient.swift で定義）
     MTTofuHostKeyValidator.beginAttempt()
     let validator = SSHHostKeyValidator.custom(

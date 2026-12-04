@@ -203,12 +203,15 @@ actor MTSFTPSession {
 
   /// BKHosts の設定（ホスト名・ポート・ユーザー・鍵／パスワード）で接続する。
   func connect() async throws {
-    guard let host = BKHosts.withHost(alias) else { throw MTSFTPError.hostNotFound }
-    let hostName = host.hostName ?? alias
-    let port = host.port?.intValue ?? 22
-    let user = (host.user?.isEmpty == false ? host.user : nil) ?? NSUserName()
-
-    let auth = try Self.authMethod(for: host, user: user)
+    // ホスト設定はメインスレッドで読む（理由は MTTmuxLister.connectClient と同じ。
+    // バックグラウンドでの列挙とメインでの追加・削除が重なると例外で落ちる）
+    let alias = self.alias
+    let (hostName, port, auth): (String, Int, SSHAuthenticationMethod) = try await MainActor.run {
+      guard let host = BKHosts.withHost(alias) else { throw MTSFTPError.hostNotFound }
+      let user = (host.user?.isEmpty == false ? host.user : nil) ?? NSUserName()
+      return (host.hostName ?? alias, host.port?.intValue ?? 22,
+              try Self.authMethod(for: host, user: user))
+    }
     MTTofuHostKeyValidator.beginAttempt()
     let validator = SSHHostKeyValidator.custom(
       MTTofuHostKeyValidator(hostID: alias, hostName: hostName, port: port))

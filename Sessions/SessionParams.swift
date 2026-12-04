@@ -135,13 +135,26 @@ public extension EncodedStateBacked {
 
   /// Command to run when the session bootstraps. Ephemeral — not encoded.
   /// Consumed once inside `MCPSession.executeWithArgs:`.
-  @objc var initialCommand: String? = nil
+  @objc var initialCommand: String? {
+    get { _lock.lock(); defer { _lock.unlock() }; return _initialCommand }
+    set { _lock.lock(); _initialCommand = newValue; _lock.unlock() }
+  }
+  private var _initialCommand: String? = nil
+
+  /// 64_MoshTerm: `initialCommand` / `reconnectionCommand` はセッションのコマンドキューが
+  /// 書き、メインスレッドが保存（encode）や復元時の判定で読む。Swift の String? は同時の
+  /// 読み書きに耐えない（壊れた参照を触って落ちる）ので、ロックで直列化する
+  private let _lock = NSLock()
 
   /// 64_MoshTerm カスタム: SSH 自動再接続用。
   /// SSH 接続が生きている間だけ、それを起動したコマンド行を保持する（接続が終われば nil に戻る）。
   /// Mosh と違い SSH はアプリ kill 後に接続を復元できないため、復元時にこのコマンドを再実行して
   /// 再接続する（tmux 自動アタッチが有効なら同じセッションへ戻る）。NSCoding で永続化する。
-  @objc var reconnectionCommand: String? = nil
+  @objc var reconnectionCommand: String? {
+    get { _lock.lock(); defer { _lock.unlock() }; return _reconnectionCommand }
+    set { _lock.lock(); _reconnectionCommand = newValue; _lock.unlock() }
+  }
+  private var _reconnectionCommand: String? = nil
 
   private enum Key: CodingKey { case childSessionType, childSessionParams, reconnectionCommand }
 
