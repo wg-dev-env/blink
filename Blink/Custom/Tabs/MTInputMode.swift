@@ -85,6 +85,13 @@ final class MTInputModeCenter: ObservableObject {
 
 /// 入力モードピル（06 §5.2）。iPhone はターミナル右下に表示する。
 struct MTInputModePill: View {
+  /// 押せる範囲を見た目より広げる量。32pt + 6pt × 2 = 44pt
+  static let hitSlop: CGFloat = 6
+  /// 幅を固定するために重ねて測るラベル
+  private static let allLabels: [String] = [
+    MTInputModeCenter.Mode.alnum, .kana, .composing, .systemKana,
+  ].map(\.label)
+
   @ObservedObject private var center = MTInputModeCenter.shared
   @ObservedObject private var themeStore = MTThemeStore.shared
 
@@ -107,23 +114,40 @@ struct MTInputModePill: View {
       }
       .frame(width: 22, height: 22)
 
-      Text(mode.label)
-        .font(MTFont.ui(12, .medium))
-        .foregroundColor(theme.sub.color)
-        .lineLimit(1)
+      // 幅は最も長いラベルに揃えて固定する。状態ごとに幅が変わると、右端基準の
+      // ピルは左端が動き、直前に押した位置（「あ」の丸）が次は外れてしまう
+      ZStack(alignment: .leading) {
+        ForEach(Self.allLabels, id: \.self) { label in
+          Text(label).hidden()
+        }
+        Text(mode.label)
+      }
+      .font(MTFont.ui(12, .medium))
+      .foregroundColor(theme.sub.color)
+      .lineLimit(1)
     }
     .padding(.leading, 5)
     .padding(.trailing, 10)
     .padding(.vertical, 5)
     .background(Capsule().fill(theme.raised.color.opacity(0.92)))
     .overlay(Capsule().stroke(theme.line.color, lineWidth: 1))
-    .contentShape(Capsule())
+    // 見た目（高さ 32pt）は変えず、押せる範囲だけを周囲へ広げて 44pt 以上にする（HIG）。
+    // 配置側（SpaceController._mtSetupInputModePill）はこの余白の分だけ外側へ寄せてある
+    .padding(Self.hitSlop)
+    .contentShape(Rectangle())
     // かな漢字変換に azooKey を選んでいるときは、タップでも ON/OFF できる。
     // 入力ソースが 2 つ以上あると Ctrl+Space は iPadOS が入力ソース切替に使うため、
     // キーボードから切り替えられない構成があり、その逃げ道にする
     .onTapGesture {
-      guard MTKanaIME.shared.engine == .azooKey else { return }
-      MTKanaIME.shared.toggle()
+      let engine = MTKanaIME.shared.engine
+      let before = MTKanaIME.shared.active
+      if engine == .azooKey { MTKanaIME.shared.toggle() }
+      // 診断 › キー入力の確認: タップが届いたか・切り替わったかを残す
+      MTKeyProbe.shared.noteTap(
+        "入力モードのピル",
+        note: "かな漢字変換=\(engine.label) ／ "
+          + (engine != .azooKey ? "azooKey ではないので切り替えない"
+             : "アプリ内かな漢字変換 \(before ? "オン" : "オフ") → \(MTKanaIME.shared.active ? "オン" : "オフ")"))
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("入力モード: \(mode.label)"))
