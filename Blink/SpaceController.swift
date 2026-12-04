@@ -1828,8 +1828,29 @@ extension SpaceController: UIGestureRecognizerDelegate {
 }
 
 extension SpaceController: UIStateRestorable {
+  /// いま開いているウィンドウ（シーン）が持っているタブのキー。
+  /// `excludingSessions` は数えないシーン（破棄されたもの）、`excluding` は数えない
+  /// コントローラ（自分自身）。メインスレッドから呼ぶ
+  private static func _mtLiveKeys(excludingSessions: Set<UISceneSession> = [],
+                                  excluding: SpaceController? = nil) -> Set<UUID> {
+    var keys = Set<UUID>()
+    for scene in UIApplication.shared.connectedScenes {
+      guard !excludingSessions.contains(scene.session),
+            let delegate = (scene as? UIWindowScene)?.delegate as? SceneDelegate,
+            let ctrl = delegate.window?.rootViewController as? SpaceController,
+            ctrl !== excluding
+      else { continue }
+      keys.formUnion(ctrl._viewportsKeys)
+    }
+    return keys
+  }
+
   func restore(withState state: UIState) {
-    _viewportsKeys = state.keys
+    // 別のウィンドウが既に持っているタブは引き取らない。タブを別ウィンドウへ移したあとも、
+    // 移す前に保存された状態には同じキーが残っていることがある。両方が復元すると同じ
+    // TermController が 2 つの UIPageViewController に入り、親子関係の例外で落ちうる
+    let elsewhere = Self._mtLiveKeys(excluding: self)
+    _viewportsKeys = state.keys.filter { !elsewhere.contains($0) }
     _currentKey = state.currentKey
     if let bgColor = UIColor(codableColor: state.bgColor) {
       view.backgroundColor = bgColor
@@ -1852,7 +1873,13 @@ extension SpaceController: UIStateRestorable {
         return
       }
       
+      // 破棄されたウィンドウが最後に保存した状態のキーを消すが、別のウィンドウへ移して
+      // いま生きているタブは消さない。保存された状態はタブの移動を反映していないことが
+      // あり、そのまま消すと、移った先で接続先・tmux 名・履歴を失ったうえ、次に触れた
+      // ときに空のセッションが作り直されて入力がそちらへ行く
+      let alive = _mtLiveKeys(excludingSessions: sessions)
       uiState.keys.forEach {
+        guard !alive.contains($0) else { return }
         registry.remove(forKey: $0)
         MTSessionPurge.purge($0)
       }

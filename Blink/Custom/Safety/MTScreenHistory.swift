@@ -116,6 +116,19 @@ final class MTCommandBlockStore: ObservableObject {
   static let shared = MTCommandBlockStore()
 
   private static let maxPerSession = 50
+  /// 1 件の出力として持つ最大の文字数。件数だけを 50 件で切っても、ビルドや大きなログの
+  /// 出力は 1 件で 100 万文字を超えうる（スクロールバック約 6000 行ぶん）。セッション数
+  /// ぶん積み上がるとメモリ不足で iOS に終了させられるので、長い出力は末尾だけを残す
+  /// （結果やエラーは末尾に出ることが多い）
+  static let maxOutputCharacters = 100_000
+
+  /// 長い出力を末尾 `maxOutputCharacters` 文字に切り詰め、省略したことを先頭に書く
+  static func capped(_ output: String) -> String {
+    let total = output.count
+    guard total > maxOutputCharacters else { return output }
+    return "（長い出力のため先頭を省略しました。全 \(total) 文字のうち末尾 \(maxOutputCharacters) 文字）\n"
+      + String(output.suffix(maxOutputCharacters))
+  }
 
   @Published private(set) var blocks: [UUID: [MTCommandBlock]] = [:]
 
@@ -142,7 +155,7 @@ final class MTCommandBlockStore: ObservableObject {
     let key = controller.meta.key
 
     let command = (info["command"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    let output = info["output"] as? String ?? ""
+    let output = Self.capped(info["output"] as? String ?? "")
     let exitCode = (info["exitCode"] as? NSNumber)?.intValue ?? 0
     let duration = (info["duration"] as? NSNumber)?.doubleValue ?? 0
 
