@@ -330,12 +330,23 @@ class SpaceController: UIViewController {
 
     _setupMTTabBar()
 
+    // 起動時に表へ出すタブは、隠していないものから選ぶ。隠したセッションを見ている
+    // 最中にアプリが終わると、復元された _currentKey が隠したセッションを指しており、
+    // そのまま開くと Face ID を通さずに表示してしまう
+    let restoredKey = _currentKey.flatMap {
+      _viewportsKeys.contains($0) && !_mtIsHidden($0) ? $0 : nil
+    } ?? _viewportsKeys.first { !_mtIsHidden($0) }
+
     if _viewportsKeys.isEmpty {
       _newShellAction(animated: false)
-    } else {
+    } else if restoredKey == nil {
+      // 残っているのが全部隠したセッション。どれも出さず、新しいシェルを開く
+      _currentKey = nil
+      _newShellAction(animated: false)
+    } else if let key = restoredKey {
       // 復元した _currentKey がタブ一覧に無いことがある（保存と復元の食い違い）。
-      // そのまま進むと子 VC が入らず、空白のまま切替もできない画面になるので先頭へ倒す
-      let key = _currentKey.flatMap { _viewportsKeys.contains($0) ? $0 : nil } ?? _viewportsKeys[0]
+      // そのまま進むと子 VC が入らず、空白のまま切替もできない画面になるので、
+      // 見えている先頭のタブへ倒す（上の restoredKey の選び方）
       _currentKey = key
       let term: TermController = SessionRegistry.shared[key]
       term.delegate = self
@@ -546,6 +557,24 @@ Please go to your subscriptions and cancel one of them!
     }
   }
   
+  /// 「隠す」にしているセッションか。隠したセッションへ入れるのは、Face ID を通す
+  /// セッション一覧からだけ。スワイプ・⌘数字・次/前のタブ・タブを閉じたあとの繰り上げ・
+  /// 起動時の復元では表に出さない
+  private func _mtIsHidden(_ key: UUID) -> Bool {
+    MTSessionsStore.shared.hiddenKeys.contains(key)
+  }
+
+  /// `idx` から `step`（±1）の向きへ進んで、最初に見つかる「隠していない」タブの位置。
+  /// `idx` 自身も候補に含める。無ければ nil
+  private func _mtVisibleIndex(from idx: Int, step: Int) -> Int? {
+    var i = idx
+    while _viewportsKeys.indices.contains(i) {
+      if !_mtIsHidden(_viewportsKeys[i]) { return i }
+      i += step
+    }
+    return nil
+  }
+
   /// ページとして今表示しているのがこのタブか
   private func _mtIsShowing(_ term: TermController) -> Bool {
     (_viewportsController.viewControllers?.first as? TermController)?.meta.key == term.meta.key
@@ -581,12 +610,18 @@ Please go to your subscriptions and cancel one of them!
     let direction: UIPageViewController.NavigationDirection
     let term: TermController
     
-    if idx < _viewportsKeys.endIndex {
+    // 繰り上げ先は隠していないタブから選ぶ（右隣を優先、無ければ左へ）。隣が隠した
+    // セッションだと、タブを閉じただけで Face ID を通さずに表へ出てしまう
+    if let next = _mtVisibleIndex(from: idx, step: 1) {
       direction = .forward
-      term = SessionRegistry.shared[_viewportsKeys[idx]]
-    } else {
+      term = SessionRegistry.shared[_viewportsKeys[next]]
+    } else if let prev = _mtVisibleIndex(from: idx - 1, step: -1) {
       direction = .reverse
-      term = SessionRegistry.shared[_viewportsKeys[idx - 1]]
+      term = SessionRegistry.shared[_viewportsKeys[prev]]
+    } else {
+      // 残りが全部隠したセッション。どれも出さず、新しいシェルを開く
+      _newShellAction(animated: false)
+      return
     }
     // subscript は実体が無ければ生成する。生成されたばかりの TermController は
     // delegate が空で、exit（terminalHangup）もリサイズもこちらに届かない
@@ -992,7 +1027,19 @@ Please go to your subscriptions and cancel one of them!
     _mtHiddenCancellable = MTSessionsStore.shared.$hiddenKeys
       .removeDuplicates()
       .sink { [weak self] hidden in
-        guard let self, let key = self._currentKey, hidden.contains(key) else { return }
+        guard let self, let key = self._currentKey else { return }
+        guard hidden.contains(key) else {
+          // 表示中でないタブを隠した・再表示した。UIPageViewController は前後のページを
+          // 控えているので、隣を隠しても控えが残っていればスワイプで入れてしまう。
+          // 表示中のタブを入れ直して控えを作り直す（見た目は変わらない）
+          DispatchQueue.main.async { [weak self] in
+            guard let self, let key = self._currentKey,
+                  let current: TermController = SessionRegistry.shared.sessionFromIndexWith(key: key)
+            else { return }
+            self._presentViewport(current, direction: .forward, animated: false)
+          }
+          return
+        }
         // @Published の発行中にストアを触り返さないよう、次のターンに回す
         DispatchQueue.main.async { [weak self] in
           guard let self, let key = self._currentKey,
@@ -1952,9 +1999,11 @@ extension SpaceController: UIPageViewControllerDataSource {
       return nil
     }
     let key = ctrl.meta.key
+    // 隠したセッションは飛ばして、その先の見えているタブを隣として返す。
+    // 以前は隣が隠したセッションでもそのまま返していたため、スワイプで入れた
     guard
-      let idx = _viewportsKeys.firstIndex(of: key)?.advanced(by: advancedBy),
-      _viewportsKeys.indices.contains(idx)
+      let start = _viewportsKeys.firstIndex(of: key)?.advanced(by: advancedBy),
+      let idx = _mtVisibleIndex(from: start, step: advancedBy < 0 ? -1 : 1)
     else {
       return nil
     }
@@ -2544,12 +2593,16 @@ extension SpaceController {
     }
 
     let key = _viewportsKeys[idx]
+    // ⌘数字で隠したセッションの番号を押しても入れない
+    guard !_mtIsHidden(key) else { return }
     
     _moveToShell(key: key, animated: animated)
   }
   
   private func _moveToLastShell(animated: Bool = true) {
-    _moveToShell(idx: _viewportsKeys.count - 1)
+    // 見えているタブのうち最後のもの
+    guard let idx = _mtVisibleIndex(from: _viewportsKeys.count - 1, step: -1) else { return }
+    _moveToShell(idx: idx)
   }
   
   @objc func moveToShell(key: String?) {
@@ -2738,9 +2791,11 @@ extension SpaceController {
   }
   
   private func _advanceShell(by: Int, animated: Bool = true) {
+    // 隠したセッションは飛ばす
     guard
       let currentKey = _currentKey,
-      let idx = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by)
+      let start = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by),
+      let idx = _mtVisibleIndex(from: start, step: by < 0 ? -1 : 1)
     else {
       return
     }
@@ -2756,13 +2811,17 @@ extension SpaceController {
       return
     }
     
-    if let idx = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by),
-      idx >= 0 && idx < _viewportsKeys.count {
+    // 隠したセッションは飛ばす。端まで行ったら反対の端から探し直す
+    let step = by < 0 ? -1 : 1
+    if let start = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by),
+       let idx = _mtVisibleIndex(from: start, step: step) {
       _moveToShell(idx: idx, animated: animated)
       return
     }
     
-    _moveToShell(idx: by > 0 ? 0 : _viewportsKeys.count - 1, animated: animated)
+    if let idx = _mtVisibleIndex(from: by > 0 ? 0 : _viewportsKeys.count - 1, step: step) {
+      _moveToShell(idx: idx, animated: animated)
+    }
   }
   
 }
