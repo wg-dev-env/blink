@@ -84,6 +84,20 @@ class MCPSessionPayload : TermSessionPayload {
     self._initialParams = params
   }
 
+  /// MoshTerm: 復元したのに戻る手段が何も残っていないとき、接続コマンドでつなぎ直す。
+  ///
+  /// Mosh の状態（snapshot）があればそれで戻り、SSH の再接続コマンドがあればそれが走る。
+  /// どちらも無いタブは、このままだとローカルのシェルになる。`start` の前に呼ぶ。
+  func mtUseConnectCommandIfNothingToResume(_ command: String?) {
+    guard let command, !command.isEmpty,
+          _session == nil,
+          _snapshot == nil,
+          (_initialParams.reconnectionCommand ?? "").isEmpty,
+          (_initialParams.initialCommand ?? "").isEmpty
+    else { return }
+    _initialParams.initialCommand = command
+  }
+
   func start(in device: TermDevice, sessionKey: String) {
     // Inject snapshot into params before the session reads them, then clear.
     if let snapshot = _snapshot {

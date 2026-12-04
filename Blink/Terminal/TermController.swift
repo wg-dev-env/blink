@@ -432,6 +432,10 @@ extension TermController: TermDeviceDelegate {
       resumeIfNeeded()
     }
 
+    if _sessionPayload == nil {
+      _mtStartFallbackSessionIfRestoreFailed()
+    }
+
     guard _sessionPayload != nil else {
       print("Session Payload is nil")
       return
@@ -537,6 +541,28 @@ extension TermController: SuspendableSession {
 
   var meta: SessionMeta { _meta }
 
+  /// MoshTerm: 復元に失敗したタブを、何も動かない空白のまま残さない。
+  ///
+  /// ここへ来るのは「タブの一覧にはあるのに、保存された状態が読めなかった」とき。
+  /// 状態ファイルは背景へ回って約 27 秒後に書かれるので、その前にアプリが落ちると
+  /// ファイルが無い。以前はセッションを作らずに終わり、空白で入力もできず、再試行も
+  /// されないタブが残っていた。接続したときのコマンドが残っていればそれでつなぎ直し、
+  /// 無ければローカルのシェルとして始める。
+  ///
+  /// 端末がロック中で保護されたファイルが読めないだけの場合は手を出さない
+  /// （読めないのは一時的で、ここで作り直すと次の保存で元の状態を上書きしてしまう）
+  private func _mtStartFallbackSessionIfRestoreFailed() {
+    guard _sessionPayload == nil,
+          !_meta.isSuspended,
+          UIApplication.shared.isProtectedDataAvailable
+    else { return }
+    let params = MCPParams()
+    params.initialCommand = MTHostContext.shared.connectCommand(for: _meta.key)
+    _sessionPayload = MCPSessionPayload(params: params)
+    _startSession()
+    MTSessionStateCenter.shared.set(.restored, for: _meta.key)
+  }
+
   private enum ArchiveKey: CodingKey { case termUIState }
 
   func _startSession() {
@@ -571,6 +597,10 @@ extension TermController: SuspendableSession {
     if _sessionPayload == nil {
       guard let payload = decodePayload(from: unarchiver) else { return }
 
+      // MoshTerm: 戻る手段（Mosh の状態・SSH の再接続コマンド）が残っていないタブは、
+      // 接続したときのコマンドでつなぎ直す。無ければ従来どおりローカルのシェル
+      (payload as? MCPSessionPayload)?.mtUseConnectCommandIfNothingToResume(
+        MTHostContext.shared.connectCommand(for: _meta.key))
       _sessionPayload = payload
       payload.start(in: _termDevice, sessionKey: _meta.key.uuidString)
       _session!.delegate = self

@@ -446,6 +446,8 @@ Please go to your subscriptions and cancel one of them!
     alias: String? = nil,
     /// このセッションに割り当てた tmux セッション名（次の接続の衝突判定に使う）
     tmuxName: String? = nil,
+    /// 接続コマンド。復元時に何も残っていなければこれでつなぎ直す（MTHostContext）
+    connectCommand: String? = nil,
     completion: ((Bool) -> Void)? = nil)
   {
     let term = TermController(sceneRole: sceneRole, sessionPayload: sessionPayload)
@@ -471,6 +473,10 @@ Please go to your subscriptions and cancel one of them!
     // 生成前に立てて生成後に消す作りのため、別経路が割り込むと取り違えや消え残りが起きた。
     if let alias {
       MTHostContext.shared.bind(alias: alias, to: term.meta.key)
+      // 接続先が分かっているコマンドだけ残す（任意のコマンドを復元時に再実行しない）
+      if let connectCommand {
+        MTHostContext.shared.bind(connectCommand: connectCommand, to: term.meta.key)
+      }
     }
     if let tmuxName {
       MTTmuxSession.shared.store(tmuxName, for: term.meta.key)
@@ -536,6 +542,13 @@ Please go to your subscriptions and cancel one of them!
     self._currentKey = term.meta.key
     
     _presentViewport(term, direction: direction, animated: true) { [weak self] _ in
+      // 繰り上がって表示されるタブを起こす。背景で全タブが suspend されたあと、前面復帰で
+      // 起こされるのは表示中のタブだけなので、隣のタブは止まったまま出てくる。タブ切替と
+      // スワイプは起こしているのに、この経路だけ抜けていて、画面が更新されず入力も
+      // 効かなかった（同じタブを選び直しても早期 return で直らない）
+      if let self, self._viewportsKeys.contains(term.meta.key) {
+        term.resumeIfNeeded()
+      }
       self?._displayHUD()
       if attachInput {
         self?._attachInputToCurrentTerm()
@@ -981,7 +994,13 @@ Please go to your subscriptions and cancel one of them!
       guard let keyString, let key = UUID(uuidString: keyString) else { return }
       // このウィンドウが持っているセッションのときだけ記録する（複数ウィンドウ対応）
       guard self._viewportsKeys.contains(key) else { return }
-      MTSessionEndCenter.shared.note(command: command, for: key)
+      // 再アタッチした Mosh の終了はコマンド行を持たずに届く。「もう一度つなぐ」に使う
+      // コマンドは、接続時に残したもので補う（下の clear で消える前に読む）
+      let command = command.isEmpty
+        ? (MTHostContext.shared.connectCommand(for: key) ?? "") : command
+      if !command.isEmpty {
+        MTSessionEndCenter.shared.note(command: command, for: key)
+      }
 
       // 64_MoshTerm: ローカルシェルに戻ったので、タブ名を接続先 alias から端末名
       // （iPhone 等）へ戻す。再接続コマンドは MTSessionEndCenter が別に保持するため
@@ -1985,6 +2004,7 @@ extension SpaceController {
     let params = MCPParams()
     var boundAlias: String? = nil
     var tmuxName: String? = nil
+    var connectCommand: String? = nil
     if !command.isEmpty {
       // MoshTerm: 接続先ホストをセッションに紐付ける（額縁・安全機能が参照、07 #02/#03/#04）。
       // 呼び出し側が渡してきた alias を優先する（Handoff の復元コマンドのように、
@@ -1996,10 +2016,12 @@ extension SpaceController {
       let augmented = _mtAugmentWithUniqueTmux(command: command, alias: boundAlias)
       params.initialCommand = augmented.command
       tmuxName = augmented.tmuxName
+      connectCommand = augmented.command
     }
     let payload = MCPSessionPayload(params: params)
     _createTerminal(userActivity: nil, animated: animated, sessionPayload: payload,
-                    display: display, alias: boundAlias, tmuxName: tmuxName)
+                    display: display, alias: boundAlias, tmuxName: tmuxName,
+                    connectCommand: connectCommand)
   }
 
   /// bare な `mosh <alias>` を、ユニークな tmux セッション名つきコマンドに変換する。

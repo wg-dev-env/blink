@@ -108,6 +108,12 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
         return;
       }
       [self.sessionParams cleanEncodedState];
+      // 64_MoshTerm: 再アタッチした Mosh が exit で終わった。最初の接続（_runCommand）と
+      // 同じく終了を知らせる。知らせないと、タブがホスト名・額縁のままローカルのシェルに
+      // なり、復元用に残している接続コマンドも消えないので、次に落ちたあとの復元で
+      // exit 済みの tmux セッションを作り直してしまう。コマンド行はここでは分からない
+      // ので空で送り、受け側が残してある接続コマンドで補う
+      [self _mtPostRemoteSessionDidEnd:@""];
     }
     if ([@"mosh1" isEqualToString:self.sessionParams.childSessionType] && self.sessionParams.hasEncodedState) {
       MoshSession *mosh = [[MoshSession alloc] initWithDevice:_device andParams:self.sessionParams.childSessionParams];
@@ -131,6 +137,12 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
 
     NSString *initialCommand = self.sessionParams.initialCommand;
     if (initialCommand.length > 0) {
+      // 64_MoshTerm: 接続コマンドは 1 回だけ使う。残したままだと、背景から戻って Mosh を
+      // 再アタッチしたあとにリモートを exit したとき、この関数の続きがここへ落ちてきて
+      // 同じ接続コマンドをもう一度実行する。`tmux new -A -s <名前>` なので、exit で
+      // 消えたばかりの tmux セッションを同じ名前で作り直してしまう（終わらせたのに戻る）。
+      // 落ちたあとの復元でつなぎ直すためのコマンドは、別に MTHostContext が持っている
+      self.sessionParams.initialCommand = nil;
       [self enqueueCommand:initialCommand];
       return;
     }
@@ -175,6 +187,18 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
 // 「exit」で戻ったなら状態は保存されない。この区別を mtDidSuspendThisRun（今回の実行で
 // 状態保存が起きたか）で行う。前面/背面には依存しないので、前面での意図的 detach も
 // 複数ウィンドウも正しく扱える。exit なのに古い状態が残っていたら捨てる（固まり防止）。
+// 64_MoshTerm: 接続が終わったことを、どのセッションかを載せて知らせる
+- (void)_mtPostRemoteSessionDidEnd:(NSString *)cmdline
+{
+  NSMutableDictionary *info = [@{@"command": cmdline ?: @""} mutableCopy];
+  if (_mtSessionKey) {
+    info[@"sessionKey"] = _mtSessionKey;
+  }
+  [[NSNotificationCenter defaultCenter] postNotificationName:MTRemoteSessionDidEndNotification
+                                                      object:nil
+                                                    userInfo:info];
+}
+
 - (BOOL)_mtShouldSuspendAfterMosh
 {
   MoshParams *moshParams = (MoshParams *)self.sessionParams.childSessionParams;
@@ -298,13 +322,7 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
   // どのセッションが終わったかを載せて、正しいタブに案内を出す
   if ([cmd isEqualToString:@"mosh"] || [cmd isEqualToString:@"mosh1"] ||
       [cmd isEqualToString:@"ssh"] || [cmd isEqualToString:@"ssh2"]) {
-    NSMutableDictionary *info = [@{@"command": cmdline ?: @""} mutableCopy];
-    if (_mtSessionKey) {
-      info[@"sessionKey"] = _mtSessionKey;
-    }
-    [[NSNotificationCenter defaultCenter] postNotificationName:MTRemoteSessionDidEndNotification
-                                                        object:nil
-                                                      userInfo:info];
+    [self _mtPostRemoteSessionDidEnd:cmdline];
   }
 
   return YES;

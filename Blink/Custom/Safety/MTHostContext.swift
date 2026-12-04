@@ -31,15 +31,49 @@ final class MTHostContext: ObservableObject {
   static let shared = MTHostContext()
 
   private static let storeKey = "MTSessionHostAliases"
+  private static let commandsKey = "MTSessionConnectCommands"
 
   /// セッションキー → ホストの alias
   @Published private(set) var aliases: [UUID: String]
+
+  /// セッションキー → 接続コマンド（`mosh host -- tmux new -A -s main-3` など）。
+  ///
+  /// 復元の最後の頼み。Blink は接続コマンド（MCPParams.initialCommand）を保存しないため、
+  /// アプリが落ちた・iOS に終了させられたあとは「Mosh の状態」か「SSH の再接続コマンド」が
+  /// 残っているタブしか元の接続に戻れない。どちらも無いタブ（一度も表示していないタブ、
+  /// Mosh の状態を保存する前に落ちたタブ、状態ファイルごと無いタブ）は、タブ名がホスト名の
+  /// ままローカルのシェルになっていた。接続した時点でここへ書いておき、復元時に何も
+  /// 残っていなければこのコマンドでつなぎ直す（tmux 名が入っているので同じ tmux へ戻る）。
+  /// リモートを exit した・タブを閉じたときは `clear(for:)` で alias と一緒に消える。
+  private var commands: [UUID: String]
 
   private init() {
     let stored = UserDefaults.standard.dictionary(forKey: Self.storeKey) as? [String: String] ?? [:]
     aliases = Dictionary(uniqueKeysWithValues: stored.compactMap { key, value in
       UUID(uuidString: key).map { ($0, value) }
     })
+    let storedCommands = UserDefaults.standard.dictionary(forKey: Self.commandsKey) as? [String: String] ?? [:]
+    commands = Dictionary(uniqueKeysWithValues: storedCommands.compactMap { key, value in
+      UUID(uuidString: key).map { ($0, value) }
+    })
+  }
+
+  /// 復元時につなぎ直すための接続コマンド。無ければ nil（ローカルのシェルのタブ）
+  func connectCommand(for key: UUID?) -> String? {
+    guard let key else { return nil }
+    return commands[key]
+  }
+
+  func bind(connectCommand: String, to key: UUID) {
+    guard !connectCommand.isEmpty, commands[key] != connectCommand else { return }
+    commands[key] = connectCommand
+    persistCommands()
+  }
+
+  private func persistCommands() {
+    UserDefaults.standard.set(
+      Dictionary(uniqueKeysWithValues: commands.map { ($0.key.uuidString, $0.value) }),
+      forKey: Self.commandsKey)
   }
 
   func alias(for key: UUID?) -> String? {
@@ -54,6 +88,7 @@ final class MTHostContext: ObservableObject {
   }
 
   func clear(for key: UUID) {
+    if commands.removeValue(forKey: key) != nil { persistCommands() }
     guard aliases[key] != nil else { return }
     aliases.removeValue(forKey: key)
     persist()
