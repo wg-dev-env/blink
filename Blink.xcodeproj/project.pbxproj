@@ -165,7 +165,6 @@
 		CADE100000000000000000A3 /* Citadel in Frameworks */ = {isa = PBXBuildFile; productRef = CADE100000000000000000A2 /* Citadel */; };
 		A2DDC00000000000000000A3 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = A2DDC00000000000000000A2 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
 		A2DDC00000000000000000B2 /* MTKanaConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2DDC00000000000000000B1 /* MTKanaConverterTests.swift */; };
-		A2DDC00000000000000000A5 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = A2DDC00000000000000000A4 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
 		BD792A512A3BDAC4009EE35F /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = BD792A502A3BDAC4009EE35F /* ZIPFoundation */; };
 		BD7AFC4128E8E98C004BCDA4 /* Base32Kit in Frameworks */ = {isa = PBXBuildFile; productRef = BD7AFC4028E8E98C004BCDA4 /* Base32Kit */; };
 		BD7AFC4328E8E9A9004BCDA4 /* Base32Kit in Frameworks */ = {isa = PBXBuildFile; productRef = BD7AFC4228E8E9A9004BCDA4 /* Base32Kit */; };
@@ -1491,7 +1490,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A2DDC00000000000000000A5 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3043,7 +3041,6 @@
 			);
 			name = BlinkTests;
 			packageProductDependencies = (
-				A2DDC00000000000000000A4 /* KanaKanjiConverterModuleWithDefaultDictionary */,
 			);
 			productName = BlinkTests;
 			productReference = D265FBBA2317DD3C0017EAC4 /* BlinkTests.xctest */;
@@ -5916,11 +5913,6 @@
 			productName = Citadel;
 		};
 		A2DDC00000000000000000A2 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A2DDC00000000000000000A1 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModuleWithDefaultDictionary;
-		};
-		A2DDC00000000000000000A4 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A2DDC00000000000000000A1 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
 			productName = KanaKanjiConverterModuleWithDefaultDictionary;
