@@ -25,7 +25,8 @@ import UniformTypeIdentifiers
 /// 容量の表記。一覧と「送りました」のメッセージで同じ見た目にする。
 enum MTSFTPFormat {
   static func bytes(_ bytes: UInt64) -> String {
-    ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    // clamping: サーバーが 2^63 以上の値を返すと Int64(...) はその場で落ちる
+    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .file)
   }
 }
 
@@ -59,6 +60,7 @@ final class MTSFTPModel: ObservableObject {
   init(alias: String) {
     self.alias = alias
     self.session = MTSFTPSession(alias: alias)
+    clearScratch()
   }
 
   func start() async {
@@ -142,11 +144,28 @@ final class MTSFTPModel: ObservableObject {
                                overwrite: willOverwrite(name))
   }
 
-  func download(_ entry: MTSFTPEntry) async -> Data? {
+  /// 受け取ったファイルの一時置き場。書き出し（保存先の選択）が済むまでここに置く
+  private static var scratchDirectory: URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("MTSFTP", isDirectory: true)
+  }
+
+  /// 一時置き場を空にする（画面を開いたときと、次の受け取りの前）。
+  /// 画面を閉じるときには消さない。保存先を選んでいる最中に消すと書き出しが失敗する
+  private func clearScratch() {
+    try? FileManager.default.removeItem(at: Self.scratchDirectory)
+  }
+
+  /// ファイルを受け取り、一時ファイルの場所を返す。メモリには載せない
+  func download(_ entry: MTSFTPEntry) async -> URL? {
     loading = true; errorText = nil
     defer { loading = false }
     do {
-      return try await session.download(fullPath(entry))
+      clearScratch()
+      let dir = Self.scratchDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      let url = dir.appendingPathComponent("download")
+      _ = try await session.download(fullPath(entry), to: url)
+      return url
     } catch {
       errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
       return nil
@@ -159,12 +178,13 @@ final class MTSFTPModel: ObservableObject {
     do {
       let needsStop = url.startAccessingSecurityScopedResource()
       defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
-      let data = try Data(contentsOf: url)
       let name = url.lastPathComponent
-      try await session.upload(data, to: destination(for: name))
+      // 以前はここ（メインスレッド）でファイル全体を読み込んでいた。大きいファイルだと
+      // 画面が止まり、メモリも足りなくなる。読みながら送る
+      let sent = try await session.upload(from: url, to: destination(for: name))
       await reload()
       // reload() が消すので、一覧を取り直した後に出す
-      noticeText = "\(name) を送りました（\(MTSFTPFormat.bytes(UInt64(data.count)))）"
+      noticeText = "\(name) を送りました（\(MTSFTPFormat.bytes(sent))）"
     } catch {
       errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
@@ -173,16 +193,18 @@ final class MTSFTPModel: ObservableObject {
   func close() async { await session.disconnect() }
 }
 
-/// ダウンロードしたデータを書き出すための軽量ドキュメント
+/// ダウンロードしたファイルを書き出すための軽量ドキュメント。
+/// 中身は持たず、一時ファイルの場所だけを持つ（書き出しはファイルからファイルへ）
 struct MTSFTPDownload: FileDocument {
   static var readableContentTypes: [UTType] { [.data] }
-  var data: Data
-  init(data: Data) { self.data = data }
+  var fileURL: URL?
+  init(fileURL: URL) { self.fileURL = fileURL }
   init(configuration: ReadConfiguration) throws {
-    data = configuration.file.regularFileContents ?? Data()
+    fileURL = nil
   }
   func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-    FileWrapper(regularFileWithContents: data)
+    guard let fileURL else { return FileWrapper(regularFileWithContents: Data()) }
+    return try FileWrapper(url: fileURL)
   }
 }
 
@@ -315,8 +337,8 @@ struct MTSFTPBrowserView: View {
         model.enter(entry)
       } else {
         Task {
-          if let data = await model.download(entry) {
-            exportDoc = MTSFTPDownload(data: data)
+          if let url = await model.download(entry) {
+            exportDoc = MTSFTPDownload(fileURL: url)
             exportName = entry.name
             exporting = true
           }

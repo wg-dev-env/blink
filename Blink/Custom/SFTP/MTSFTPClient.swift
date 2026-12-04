@@ -272,20 +272,53 @@ actor MTSFTPSession {
     }
   }
 
-  /// ファイルをダウンロードして Data で返す。
-  func download(_ path: String) async throws -> Data {
+  /// 1 回に読み書きする大きさ。メモリに載るのは常にこの分だけ
+  private static let chunkSize = 256 * 1024
+
+  /// ファイルをダウンロードして `localURL` へ書き出す。受け取ったバイト数を返す。
+  ///
+  /// 以前は `readAll()` でファイル全体を 1 本のバッファへ読み、さらに `Data` へ複製して
+  /// 返していた。数百 MB のファイルではメモリがファイルの 2〜3 倍に膨らみ、iOS に
+  /// 強制終了される（この落ち方はクラッシュ記録に残らない）。一定の大きさずつ読んで
+  /// その都度ファイルへ書く。
+  ///
+  /// 終わりは「空の読み出し」で判断し、サーバーが申告するサイズは使わない。`readAll()` は
+  /// 申告サイズ分を読み切るまで回り続けるため、申告より実体が短いファイル
+  /// （/proc の擬似ファイルなど）で終わらなかった。
+  func download(_ path: String, to localURL: URL) async throws -> UInt64 {
     guard let sftp else { throw MTSFTPError.notConnected }
+    FileManager.default.createFile(atPath: localURL.path, contents: nil)
+    let handle = try FileHandle(forWritingTo: localURL)
+    defer { try? handle.close() }
     return try await sftp.withFile(filePath: path, flags: .read) { file in
-      var buffer = try await file.readAll()
-      return buffer.readData(length: buffer.readableBytes) ?? Data()
+      var offset: UInt64 = 0
+      while true {
+        try Task.checkCancellation()
+        var chunk = try await file.read(from: offset, length: UInt32(Self.chunkSize))
+        guard chunk.readableBytes > 0,
+              let data = chunk.readData(length: chunk.readableBytes) else { break }
+        try handle.write(contentsOf: data)
+        offset += UInt64(data.count)
+      }
+      return offset
     }
   }
 
-  /// Data をアップロード（既存は上書き）。
-  func upload(_ data: Data, to path: String) async throws {
+  /// ローカルのファイルをアップロードする（既存は上書き）。送ったバイト数を返す。
+  /// こちらも一定の大きさずつ読んで送り、ファイル全体をメモリへ載せない。
+  func upload(from localURL: URL, to path: String) async throws -> UInt64 {
     guard let sftp else { throw MTSFTPError.notConnected }
-    try await sftp.withFile(filePath: path, flags: [.write, .create, .truncate]) { file in
-      try await file.write(ByteBuffer(data: data))
+    let handle = try FileHandle(forReadingFrom: localURL)
+    defer { try? handle.close() }
+    return try await sftp.withFile(filePath: path, flags: [.write, .create, .truncate]) { file in
+      var offset: UInt64 = 0
+      while true {
+        try Task.checkCancellation()
+        guard let data = try handle.read(upToCount: Self.chunkSize), !data.isEmpty else { break }
+        try await file.write(ByteBuffer(data: data), at: offset)
+        offset += UInt64(data.count)
+      }
+      return offset
     }
   }
 

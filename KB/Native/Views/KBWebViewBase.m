@@ -314,6 +314,29 @@ NSString *_encodeString(NSString *str);
 //  return YES;
 //}
 
+// MoshTerm: キーボードの組み立て直しも、becomeFirstResponder / _elementDidFocus と同じ
+// UIKit のキーボード構築（分割 keyplane 遷移）を通る。そちらは build 11・12 の墜落を受けて
+// 包んだが、同じ構築を起こすこの入口（セキュア入力の切り替え・スマートキーの付け外し）は
+// 包まれておらず、同じ例外がここから出るとそのまま落ちる。入口をここへ集めて守る。
+- (void)reloadInputViews {
+  @try {
+    [super reloadInputViews];
+  } @catch (NSException *exception) {
+    [MTCrashReporter noteCaughtException:exception context:@"reloadInputViews（キーボード構築）"];
+  }
+}
+
++ (void)mtSafeReloadInputViews:(UIResponder *)responder context:(NSString *)context {
+  if (responder == nil) {
+    return;
+  }
+  @try {
+    [responder reloadInputViews];
+  } @catch (NSException *exception) {
+    [MTCrashReporter noteCaughtException:exception context:context];
+  }
+}
+
 - (BOOL)becomeFirstResponder {
   BOOL res;
   // MoshTerm: build 11 クラッシュと同経路（キーボード keyplane 構築中の Auto Layout 例外）への防壁
