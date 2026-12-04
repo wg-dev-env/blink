@@ -19,6 +19,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////////
 
+import BlinkConfig
 import SwiftUI
 
 /// 接続時の tmux セッションピッカー（S17）。お手本 MT に準拠。
@@ -83,10 +84,11 @@ struct MTTmuxPickerView: View {
           }
           if !sessions.isEmpty {
             Button {
-              onAttach(sessions.map(\.name))   // 閉じるのは SpaceController 側
+              onAttach(openable.map(\.name))   // 閉じるのは SpaceController 側
             } label: {
-              Label("すべて開く（\(sessions.count)）", systemImage: "square.on.square")
+              Label("すべて開く（\(openable.count)）", systemImage: "square.on.square")
             }
+            .disabled(openable.isEmpty)
           }
         } footer: {
           if loading {
@@ -160,7 +162,7 @@ struct MTTmuxPickerView: View {
                 }
                 .disabled(selected.isEmpty)
                 Button("開く（\(selected.count)）") {
-                  let names = sessions.map(\.name).filter { selected.contains($0) }
+                  let names = openable.map(\.name).filter { selected.contains($0) }
                   guard !names.isEmpty else { selecting = false; return }
                   onAttach(names)   // 閉じるのは SpaceController 側
                 }
@@ -236,17 +238,26 @@ struct MTTmuxPickerView: View {
     if sessions.isEmpty { selecting = false }
   }
 
+  /// 開けるセッション。名前に英数と _ - . 以外を含むものは、接続コマンドに埋め込めない
+  /// ので開けない（削除はできる）
+  private var openable: [MTTmuxSessionInfo] {
+    sessions.filter { TmuxAutoAttach.isSafeSessionName($0.name) }
+  }
+
   @ViewBuilder
   private func row(index: Int, session: MTTmuxSessionInfo) -> some View {
     let isChecked = selected.contains(session.name)
+    let canOpen = TmuxAutoAttach.isSafeSessionName(session.name)
     HStack(spacing: 12) {
       Text("\(index + 1)")
         .font(MTFont.mono(13))
         .foregroundColor(theme.accent.color)
         .frame(width: 20, alignment: .trailing)
       VStack(alignment: .leading, spacing: 2) {
-        Text(session.name).foregroundColor(.primary)
-        Text("\(session.windows) ウィンドウ").font(MTFont.ui(12, relativeTo: .caption)).foregroundColor(.secondary)
+        Text(session.name).foregroundColor(canOpen ? .primary : .secondary)
+        Text(canOpen ? "\(session.windows) ウィンドウ"
+                     : "名前に使えない文字があるため、ここからは開けません（削除はできます）")
+          .font(MTFont.ui(12, relativeTo: .caption)).foregroundColor(.secondary)
       }
       Spacer()
       if selecting {
@@ -258,7 +269,7 @@ struct MTTmuxPickerView: View {
     .onTapGesture {
       if selecting {
         if isChecked { selected.remove(session.name) } else { selected.insert(session.name) }
-      } else {
+      } else if canOpen {
         onAttach([session.name])   // 閉じるのは SpaceController 側
       }
     }

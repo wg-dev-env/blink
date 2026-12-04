@@ -1555,17 +1555,28 @@ Please go to your subscriptions and cancel one of them!
   /// が `_viewportsKeys` を縮めても安全。該当タブが無ければ何もしない（サーバー側の
   /// 掃除だけで、ローカルに復活元が無いケース）。
   private func _mtForgetKilledTmux(alias: String, name: String) {
-    let sanitized = TmuxAutoAttach.sanitizedSessionName(name)
-    let targets = _viewportsKeys.filter { key in
-      MTHostContext.shared.alias(for: key) == alias
-        && MTTmuxSession.shared.name(for: key) == sanitized
-    }
+    // 名前はそのまま比べる。既定名へ置き換えてから比べると、記号入りの名前を消したときに
+    // 無関係な「main」へ接続中のタブを閉じてしまう
+    let targets = _mtTabs(alias: alias, tmuxName: name)
     for key in targets {
       _mtCloseSession(key)
     }
   }
 
+  /// このウィンドウで、指定のホストの指定の tmux セッションにつないでいるタブ。
+  /// リモートを exit したタブは接続先の紐付けが消えているので含まれない
+  private func _mtTabs(alias: String, tmuxName: String) -> [UUID] {
+    _viewportsKeys.filter { key in
+      MTHostContext.shared.alias(for: key) == alias
+        && MTTmuxSession.shared.name(for: key) == tmuxName
+    }
+  }
+
   /// 選択した tmux セッション名ぶんタブを開く。
+  ///
+  /// すでにその tmux セッションにつないでいるタブがあれば、新しく作らずにそのタブを使う。
+  /// 以前は必ず新しいタブを作っていたため、開いているセッションを選ぶたびに同じ画面の
+  /// タブ（と Mosh 接続）が増えていた。
   ///
   /// 以前は各セッションを即表示（`setViewControllers`）しながらループしていたため、
   /// 「すべて開く」で 15 個ほど一括生成すると UIPageViewController が内部不整合で
@@ -1574,16 +1585,28 @@ Please go to your subscriptions and cancel one of them!
   /// そのタブが表示された時点（`deviceIsReady`）まで遅延されるため、一度に大量の
   /// Mosh/SSH 接続・WKWebView を張らずに済む（メモリ逼迫による kill も避けられる）。
   private func _mtOpenTmuxSessions(alias: String, kind: MTConnectKind, names: [String]) {
-    let safe = names.map { TmuxAutoAttach.sanitizedSessionName($0) }
+    // 接続コマンドに埋め込めない名前は開かない。既定名（main）へ置き換えると、選んだものと
+    // 別のセッションへつながってしまう（ピッカー側でも選べないようにしてある）
+    let safe = names.filter { TmuxAutoAttach.isSafeSessionName($0) }
     guard !safe.isEmpty else { return }
+    var target: UUID? = nil
     for name in safe {
+      // 「隠す」にしているタブは対象にしない（Face ID を通さずに表へ出さない）
+      let hidden = MTSessionsStore.shared.hiddenKeys
+      if let existing = _mtTabs(alias: alias, tmuxName: name).first(where: { !hidden.contains($0) }) {
+        target = existing
+        continue
+      }
+      let before = Set(_viewportsKeys)
       _newShellAction(command: "\(kind.command) \(alias) -- tmux new -A -s \(name)",
                       animated: false, display: false)
+      // 背後生成は末尾に足されるが、位置に頼らず「増えたキー」で特定する
+      target = _viewportsKeys.last { !before.contains($0) } ?? target
     }
-    // 末尾（最後に生成したタブ）を 1 回だけ前面に出す。_moveToShell は
+    // 最後に扱ったタブ（既存でも新規でも）を 1 回だけ前面に出す。_moveToShell は
     // アニメーション中の再入を抑止するため、ここでの単発呼び出しは安全。
-    if let lastKey = _viewportsKeys.last {
-      _moveToShell(key: lastKey, animated: true)
+    if let target {
+      _moveToShell(key: target, animated: true)
     }
   }
 

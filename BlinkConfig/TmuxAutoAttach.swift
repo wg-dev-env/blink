@@ -18,13 +18,24 @@ public enum TmuxAutoAttach {
 
   public static let defaultSessionName = "main"
 
+  /// 接続コマンドにそのまま埋め込める tmux セッション名か（英数と _ - . だけ）。
+  ///
+  /// サーバーに実在する名前を選んで開く場面では、`sanitizedSessionName` ではなくこちらで
+  /// 判定する。`sanitizedSessionName` は合わない名前を既定名（main）へ置き換えるため、
+  /// 選んだものと別のセッションへつながる（無ければ main を新しく作る）。
+  public static func isSafeSessionName(_ name: String) -> Bool {
+    !name.isEmpty
+      && name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" || $0 == ".") })
+  }
+
   /// tmux のセッション名として安全な文字だけを許可する。
   /// コマンド文字列としてシェルに渡るため、記号は英数と _ - . に限定する。
+  /// 合わない名前は既定名に置き換える。ホスト設定で決める「これから作る名前」用で、
+  /// サーバーに実在する名前には使わない（`isSafeSessionName` を使う）。
   public static func sanitizedSessionName(_ name: String?) -> String {
     guard
       let name = name?.trimmingCharacters(in: .whitespacesAndNewlines),
-      !name.isEmpty,
-      name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" || $0 == ".") })
+      isSafeSessionName(name)
     else {
       return defaultSessionName
     }
