@@ -215,6 +215,15 @@ final class MTKeyProbe: ObservableObject {
     if records.count > Self.limit { records.removeLast(records.count - Self.limit) }
   }
 
+  /// 画面上のボタンのタップ（入力モードのピルから）。キーではないので keyCode は -1
+  func noteTap(_ name: String, note: String) {
+    guard enabled else { return }
+    let record = Record(at: Date(), keyName: name, keyCode: -1,
+                        modifiers: "タップ", characters: "", note: note)
+    records.insert(record, at: 0)
+    if records.count > Self.limit { records.removeLast(records.count - Self.limit) }
+  }
+
   func removeAll() { records.removeAll() }
 
   private static func keyName(_ code: UIKeyboardHIDUsage) -> String {
@@ -273,7 +282,7 @@ struct MTKeyProbeView: View {
       Section {
         Toggle("キー入力を記録する", isOn: $enabled)
       } footer: {
-        Text("ON にしてからこの画面を閉じ、ターミナルで確かめたいキーを押して、ここへ戻ってください。記録はアプリを終了すると消え、どこへも送信しません。\n\n押したのに記録に出ないキーは、iPadOS が先に取っています（入力ソースの切り替えなど）。その場合はアプリ側では受け取れません。")
+        Text("ON にしてからこの画面を閉じ、ターミナルで確かめたいキーを押して、ここへ戻ってください。記録はアプリを終了すると消え、どこへも送信しません。\n\n押したのに記録に出ないキーは、iPadOS が先に取っています（入力ソースの切り替えなど）。その場合はアプリ側では受け取れません。\n\n右下の入力モードのピルのタップも記録します。押したのに記録に出ないときは、タップがピルに当たっていません。")
       }
 
       Section {
@@ -285,9 +294,11 @@ struct MTKeyProbeView: View {
             VStack(alignment: .leading, spacing: 2) {
               Text("\(record.modifiers) + \(record.keyName)")
                 .font(MTFont.ui(15, relativeTo: .body))
-              Text("keyCode \(record.keyCode) ／ 文字 \(record.characters)")
-                .font(MTFont.ui(12, relativeTo: .caption))
-                .foregroundColor(.secondary)
+              if record.keyCode >= 0 {
+                Text("keyCode \(record.keyCode) ／ 文字 \(record.characters)")
+                  .font(MTFont.ui(12, relativeTo: .caption))
+                  .foregroundColor(.secondary)
+              }
               if !record.note.isEmpty {
                 Text(record.note)
                   .font(MTFont.ui(12, relativeTo: .caption))
@@ -300,7 +311,7 @@ struct MTKeyProbeView: View {
           }
         }
       } header: {
-        Text("最近の打鍵（新しい順・最大 40 件）")
+        Text("最近の打鍵とピルのタップ（新しい順・最大 40 件）")
       }
 
       if !probe.records.isEmpty {

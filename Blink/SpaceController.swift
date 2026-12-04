@@ -758,8 +758,12 @@ Please go to your subscriptions and cancel one of them!
     v.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(v)
     NSLayoutConstraint.activate([
-      v.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-      v.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -8),
+      // ピルは押せる範囲を見た目の外側へ hitSlop 分広げているので、その分だけ外へ寄せて
+      // 見た目の位置（右 12pt・下 8pt）を保つ
+      v.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor,
+                                  constant: -12 + MTInputModePill.hitSlop),
+      v.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor,
+                                constant: -8 + MTInputModePill.hitSlop),
     ])
     host.didMove(toParent: self)
     _mtPillHost = host
