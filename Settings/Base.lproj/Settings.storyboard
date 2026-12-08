@@ -7,7 +7,7 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--About Blink-->
+        <!--このアプリについて-->
         <scene sceneID="SLi-md-uj5">
             <objects>
                 <viewController storyboardIdentifier="BKAboutViewController" id="LXb-gv-s8p" customClass="BKAboutViewController" sceneMemberID="viewController">
@@ -20,7 +20,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                     </view>
-                    <navigationItem key="navigationItem" title="About Blink" id="sB3-IJ-4H3"/>
+                    <navigationItem key="navigationItem" title="このアプリについて" id="sB3-IJ-4H3"/>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="em8-ay-fc8" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>

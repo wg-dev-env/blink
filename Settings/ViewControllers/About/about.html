@@ -2,18 +2,39 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <title>About Blink Shell</title>
+    <title>このアプリについて — Iroha Terminal</title>
     <link rel="stylesheet" href="css/normalize.css" type="text/css" media="screen" />
     <link rel="stylesheet" href="css/skeleton.css" type="text/css" media="screen" />
     <link rel="stylesheet" href="css/custom.css" type="text/css" media="screen" />
     <meta name = "viewport" content = "user-scalable=no, width=device-width, initial-scale=1">
   </head>
   <body>
+    <!-- Iroha Terminal: modified-version notice (GPL-3.0 section 5(a), Additional Terms 3) -->
+    <div class="section iroha">
+      <div class="container description">
+	<div class="row">
+	  <div class="twelve columns">
+	    <h4>Iroha Terminal</h4>
+	    <p>Iroha Terminal は、オープンソースのターミナルアプリ <a href="https://github.com/blinksh/blink">Blink Shell</a> のソースコードを元に改変したアプリです（2026 年 10 月から改変）。Blink Shell の公式版ではありません。改変元の開発者である The Blink Shell Project が作成・配布・保証するものではなく、この改変版について同プロジェクトの推奨を受けてもいません。</p>
+	    <p>Iroha Terminal is a modified version of Blink Shell, changed since October 2026. It is not the official Blink Shell, and it is not made, distributed, supported or endorsed by The Blink Shell Project.</p>
+	    <p>主な改変: Mosh・SSH の接続と再接続、アプリ内のかな漢字変換、画面の表示・配色・書体、設定画面など。</p>
+	    <h5>ソースコード / Source code</h5>
+	    <p>この改変版の全ソースコードは、次の場所から入手できます。<br>
+	      The complete source code of this modified version is available at:<br>
+	      <a href="https://github.com/wg-dev-env/blink/tree/moshterm">https://github.com/wg-dev-env/blink</a>（ブランチ / branch <strong>moshterm</strong>）</p>
+	    <h5>ライセンス / License</h5>
+	    <p>Iroha Terminal は改変元と同じく、GNU General Public License バージョン 3 と、その第 7 条にもとづく追加条項のもとで配布します。どちらも全文をこの画面の下に載せています。追加した部品のクレジットとライセンスも下に載せています。</p>
+	    <p>Iroha Terminal is distributed, like the original work, under the GNU General Public License version 3 and the additional terms under its section 7. The full text of both, and the credits and licenses of the added components, follow below.</p>
+	  </div>
+	</div>
+      </div>
+    </div>
     <div class="section hero"></div>
     <div class="section blink">
       <div class="container">
 	<div class="row">
 	  <div class="twelve column">
+	    <h5>改変元 / Original work: Blink Shell</h5>
 	    <h4>Copyright © 2019 The Blink Shell Project</h4>
 	    <p>Thank you for supporting Blink! Blink Shell is fully Open Source Software. You are welcome to use it, modify it and redistribute it under certain conditions, specified under the terms of the GNU General Public License. In addition, Blink is also subject to certain additional terms under the GNU GPL version 3 section 7.</p>
 	  </div>
@@ -61,6 +82,45 @@
 	      <li>Roboto Mono © Google Inc.; Apache License 2.0</li>
 	      <li><a href="http://www.entypo.com">Entypo pictograms</a> by Bruce Daniel - <a href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0.</a></li>
 	    </ul>
+	  </div>
+	</div>
+      </div>
+      <!-- Iroha Terminal: credits for components added or not listed above -->
+      <div class="container description">
+	<div class="row">
+	  <div class="twelve columns">
+	    <h5>Iroha Terminal で追加した部品 / Components added in Iroha Terminal</h5>
+	    <ul>
+	      <li><a href="https://github.com/orlandos-nl/Citadel">Citadel</a> Copyright (c) 2022 Orlandos; MIT license</li>
+	      <li><a href="https://github.com/apple/swift-nio-ssh">SwiftNIO SSH</a> (<a href="https://github.com/Wellz26/swift-nio-ssh">fork used by Citadel</a>) Copyright (c) 2020 Apple Inc. and the SwiftNIO project authors; Apache License 2.0</li>
+	      <li><a href="https://github.com/apple/swift-nio">SwiftNIO</a> Copyright 2017, 2018 The SwiftNIO Project; Apache License 2.0 (NOTICE below)</li>
+	      <li><a href="https://github.com/apple/swift-crypto">Swift Crypto</a> Copyright 2019 The SwiftCrypto Project; Apache License 2.0 (NOTICE below). Includes BoringSSL, Copyright The OpenSSL Project Authors and Google Inc.; Apache License 2.0 and other licenses noted in its source files</li>
+	      <li><a href="https://github.com/apple/swift-asn1">SwiftASN1</a> Copyright 2022 The SwiftASN1 Project; Apache License 2.0 (NOTICE below)</li>
+	      <li><a href="https://github.com/apple/swift-log">SwiftLog</a> Copyright 2018, 2019 The SwiftLog Project; Apache License 2.0 (NOTICE below)</li>
+	      <li><a href="https://github.com/apple/swift-atomics">Swift Atomics</a>, <a href="https://github.com/apple/swift-system">Swift System</a>, <a href="https://github.com/apple/swift-collections">Swift Collections</a>, <a href="https://github.com/apple/swift-algorithms">Swift Algorithms</a>, <a href="https://github.com/apple/swift-numerics">Swift Numerics</a> Copyright (c) Apple Inc. and the Swift project authors; Apache License 2.0</li>
+	      <li><a href="https://github.com/attaswift/BigInt">BigInt</a> Copyright (c) 2016-2017 Károly Lőrentey; MIT license</li>
+	      <li><a href="https://github.com/azooKey/AzooKeyKanaKanjiConverter">AzooKeyKanaKanjiConverter</a> Copyright (c) 2023 Miwa / Ensan; MIT license</li>
+	      <li>azooKey dictionary data (azooKey_dictionary_storage, bundled with AzooKeyKanaKanjiConverter); Apache License 2.0</li>
+	      <li><a href="https://github.com/ensan-hcl/swift-tokenizers">swift-tokenizers</a> Copyright (c) Hugging Face; Apache License 2.0</li>
+	      <li><a href="https://github.com/johnmai-dev/Jinja">Jinja</a> Copyright (c) 2024 John Mai; MIT license</li>
+	      <li><a href="https://github.com/IBM/plex">IBM Plex Sans JP</a> Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"; SIL Open Font License, Version 1.1</li>
+	      <li><a href="https://github.com/JetBrains/JetBrainsMono">JetBrains Mono</a> Copyright 2020 The JetBrains Mono Project Authors; SIL Open Font License, Version 1.1</li>
+	      <li>Color presets based on the published palettes of: Dracula by Zeno Rocha (MIT); Gruvbox by Pavel Pertsev (MIT/X11); One Dark by GitHub (Atom) (MIT); Tokyo Night by folke (Apache License 2.0); Solarized by Ethan Schoonover (MIT); Catppuccin by Catppuccin (MIT). Names are used only to identify the palettes.</li>
+	    </ul>
+	    <h5>そのほか、この版が使っている部品 / Other components used in this build</h5>
+	    <ul>
+	      <li><a href="https://github.com/RevenueCat/purchases-ios">RevenueCat (purchases-ios)</a> Copyright (c) 2024 RevenueCat, Inc.; MIT license</li>
+	      <li><a href="https://github.com/simonbs/Runestone">Runestone</a> Copyright (c) 2021 Simon Støvring; MIT license</li>
+	      <li><a href="https://github.com/simonbs/TreeSitterLanguages">TreeSitterLanguages</a> Copyright (c) 2021 Simon Støvring; MIT license</li>
+	      <li><a href="https://github.com/tree-sitter/tree-sitter">Tree-sitter</a> Copyright (c) 2018-2023 Max Brunsfeld; MIT license</li>
+	      <li><a href="https://github.com/stephencelis/SQLite.swift">SQLite.swift</a> Copyright (c) 2014-2015 Stephen Celis; MIT license</li>
+	      <li><a href="https://github.com/weichsel/ZIPFoundation">ZIPFoundation</a> Copyright (c) 2017-2026 Thomas Zoechling; MIT license</li>
+	      <li><a href="https://github.com/lorenzofiamingo/swiftui-cached-async-image">CachedAsyncImage</a> Copyright (c) 2021 Lorenzo Fiamingo; MIT license</li>
+	      <li><a href="https://github.com/simibac/ConfettiSwiftUI">ConfettiSwiftUI</a> Copyright (c) 2020 Simon Bachmann; MIT license</li>
+	      <li><a href="https://github.com/jenslauterbach/Base32Kit">Base32Kit</a> by Jens Lauterbach; Apache License 2.0</li>
+	      <li><a href="https://github.com/unrelentingtech/SwiftCBOR">SwiftCBOR</a>; The Unlicense (public domain)</li>
+	    </ul>
+	    <p>The MIT, 3-clause BSD and Apache License 2.0 texts, the SIL Open Font License 1.1 and the NOTICE files of the Apache-2.0 components are reproduced below.</p>
 	  </div>
 	</div>
       </div>
@@ -1334,6 +1394,141 @@
 	    Contributor by reason of your accepting any such warranty or additional
 	    liability.</p>
 	  <p>END OF TERMS AND CONDITIONS</p>
+	</div>
+      </div>
+
+      <!-- Iroha Terminal: license texts for added components -->
+      <div class="container">
+	<div class="row twelve columns">
+	  <h2>SIL Open Font License, Version 1.1</h2>
+	  <p>Applies to IBM Plex Sans JP (Copyright © 2017 IBM Corp. with Reserved Font Name "Plex") and JetBrains Mono (Copyright 2020 The JetBrains Mono Project Authors).</p>
+	  	  <p style="text-align: left; overflow-wrap: anywhere;">SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">PREAMBLE The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">DEFINITIONS "Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">"Reserved Font Name" refers to any names specified as such after the copyright statement(s).</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">PERMISSION &amp; CONDITIONS Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">TERMINATION This license becomes null and void if any of the above conditions are not met.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">DISCLAIMER THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.</p>
+	</div>
+      </div>
+
+      <div class="container">
+	<div class="row twelve columns">
+	  <h2>NOTICE files of Apache License 2.0 components</h2>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftNIO Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Please visit the SwiftNIO web site for more information:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* https://github.com/apple/swift-nio</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Copyright 2017, 2018 The SwiftNIO Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftNIO Project licenses this file to you under the Apache License, version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">https://www.apache.org/licenses/LICENSE-2.0</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Also, please refer to each LICENSE.&lt;component&gt;.txt file, which is located in the 'license' directory of the distribution file, for the license terms of the components that this product depends on.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product is heavily influenced by Netty.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://github.com/netty/netty/blob/4.1/LICENSE.txt<br>
+* HOMEPAGE:<br>
+* https://netty.io</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains NodeJS's llhttp.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (MIT):<br>
+* https://github.com/nodejs/llhttp/blob/1e1c5b43326494e97cf8244ff57475eb72a1b62c/LICENSE-MIT<br>
+* HOMEPAGE:<br>
+* https://github.com/nodejs/llhttp</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains "cpp_magic.h" from Thomas Nixon &amp; Jonathan Heathcote's uSHET</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (MIT):<br>
+* https://github.com/18sg/uSHET/blob/c09e0acafd86720efe42dc15c63e0cc228244c32/lib/cpp_magic.h<br>
+* HOMEPAGE:<br>
+* https://github.com/18sg/uSHET</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains "sha1.c" and "sha1.h" from FreeBSD (Copyright (C) 1995, 1996, 1997, and 1998 WIDE Project)</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (BSD-3):<br>
+* https://opensource.org/licenses/BSD-3-Clause<br>
+* HOMEPAGE:<br>
+* https://github.com/freebsd/freebsd-src</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of Fabian Fett's 'Base64.swift'.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://github.com/swift-extras/swift-extras-base64/blob/b8af49699d59ad065b801715a5009619100245ca/LICENSE<br>
+* HOMEPAGE:<br>
+* https://github.com/fabianfett/swift-base64-kit</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of "XCTest+AsyncAwait.swift" &amp; "StructuredConcurrencyHelpers" from AsyncHTTPClient.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/swift-server/async-http-client</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of "_TinyArray.swift" from SwiftCertificates.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-certificates</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of the mocking infrastructure from Swift System.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-system</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of "TokenBucket.swift" from Swift Package Manager.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/swiftlang/swift-package-manager</p>
+	  <hr>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftCrypto Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Please visit the SwiftCrypto web site for more information:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* https://github.com/apple/swift-crypto</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Copyright 2019 The SwiftCrypto Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftCrypto Project licenses this file to you under the Apache License, version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">https://www.apache.org/licenses/LICENSE-2.0</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Also, please refer to each LICENSE.&lt;component&gt;.txt file, which is located in the 'license' directory of the distribution file, for the license terms of the components that this product depends on.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains test vectors from Google's wycheproof project.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://github.com/C2SP/wycheproof/blob/31387e2cd596587c859c611027b6a44d2e2b65ff/LICENSE<br>
+* HOMEPAGE:<br>
+* https://github.com/google/wycheproof</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of various files from SwiftNIO.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-nio</p>
+	  <hr>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftASN1 Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Please visit the SwiftASN1 web site for more information:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* https://github.com/apple/swift-asn1</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Copyright 2022 The SwiftASN1 Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftASN1 Project licenses this file to you under the Apache License, version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">https://www.apache.org/licenses/LICENSE-2.0</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Also, please refer to each LICENSE.txt file, which is located in the 'license' directory of the distribution file, for the license terms of the components that this product depends on.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains derivations of various scripts from SwiftNIO.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-nio</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains derivations of various scripts from Swift OpenAPI Generator.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-openapi-generator</p>
+	  <hr>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftLog Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Please visit the SwiftLog web site for more information:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* https://github.com/apple/swift-log</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Copyright 2018, 2019 The SwiftLog Project</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">The SwiftLog Project licenses this file to you under the Apache License, version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at:</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">https://www.apache.org/licenses/LICENSE-2.0</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">Also, please refer to each LICENSE.&lt;component&gt;.txt file, which is located in the 'license' directory of the distribution file, for the license terms of the components that this product depends on.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">This product contains a derivation of the lock implementation and various scripts from SwiftNIO.</p>
+	  <p style="text-align: left; overflow-wrap: anywhere;">* LICENSE (Apache License 2.0):<br>
+* https://www.apache.org/licenses/LICENSE-2.0<br>
+* HOMEPAGE:<br>
+* https://github.com/apple/swift-nio</p>
 	</div>
       </div>
     </div> <!-- Licenses section -->
