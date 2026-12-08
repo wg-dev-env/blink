@@ -78,7 +78,14 @@ fileprivate extension EntitlementPeriodType {
 }
 
 func configureRevCat() {
+  // MoshTerm: debug ログは開発用のビルドだけにする。リリース構成（TestFlight / App Store）では
+  // 警告とエラーだけを出す。xcconfig が SWIFT_ACTIVE_COMPILATION_CONDITIONS を上書きするため、
+  // Debug 構成では DEBUG ではなく BLINK_PUBLISHING_OPTION_DEVELOPER が立つ。
+#if DEBUG || BLINK_PUBLISHING_OPTION_DEVELOPER
   Purchases.logLevel = .debug
+#else
+  Purchases.logLevel = .warn
+#endif
   let cfg = Configuration
     .builder(withAPIKey: XCConfig.infoPlistRevCatPubliKey())
     .with(appUserID: nil)

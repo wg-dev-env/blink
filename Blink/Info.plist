@@ -111,30 +111,14 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
-	<key>NSAppleMusicUsageDescription</key>
-	<string>Blink will show current track</string>
-	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>keyboard</string>
 	<key>NSCameraUsageDescription</key>
-	<string>to show FaceCam widget</string>
+	<string>facecam コマンドを実行したときに、前面カメラの映像を画面上の小さな窓に表示するために使います。映像は保存せず、端末の外へも送りません。</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Use Face ID with Auto Lock</string>
+	<string>自動ロックの解除、隠したセッションを開くとき、伏せた画面を戻すときに、本人確認のために Face ID を使います。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>同じネットワーク内のサーバーや機器（自宅や職場のコンピューターなど）へ SSH・Mosh で接続するために使います。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Allow geo command to track coordinates only while blink is running</string>
-	<key>NSSiriUsageDescription</key>
-	<string>storing commands</string>
-	<key>NSUbiquitousContainers</key>
-	<dict>
-		<key>iCloud.sh.blink.blinkshell</key>
-		<dict>
-			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
-			<true/>
-			<key>NSUbiquitousContainerName</key>
-			<string>Blink</string>
-			<key>NSUbiquitousContainerSupportedFolderLevels</key>
-			<string>Any</string>
-		</dict>
-	</dict>
+	<string>geo コマンドを実行したときだけ位置情報を使います。geo track・geo lock の実行中は、接続を保つためや、指定した範囲を出たときにセッションを閉じるために、Iroha Terminal がバックグラウンドにあっても位置の取得を続けます。位置情報は開発者へ送りません。</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.blink.cmdline</string>
@@ -181,9 +165,7 @@
 	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>fetch</string>
 		<string>location</string>
-		<string>remote-notification</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
