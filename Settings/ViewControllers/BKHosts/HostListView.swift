@@ -267,6 +267,7 @@ fileprivate class HostsObservable: ObservableObject {
       allHosts?.remove(h.host)
     }
     BKHosts.forceSave()
+    MTHostPasswordStore.didDelete(hostsToDelete.map(\.host)) // MoshTerm: キーチェーンの後始末
     filteredList.remove(atOffsets: indexSet)
     reloadHosts()
     

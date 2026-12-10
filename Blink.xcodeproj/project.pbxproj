@@ -97,6 +97,7 @@
 		4D540001000000000000B017 /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A017 /* COPYING */; };
 		4D540001000000000000B018 /* MTSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A018 /* MTSettingsView.swift */; };
 		4D540001000000000000B021 /* MTHostsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A021 /* MTHostsView.swift */; };
+		4D540001000000000000B0F1 /* MTHostPasswordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A0F1 /* MTHostPasswordStore.swift */; };
 		4D540001000000000000B034 /* MTTmuxSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A034 /* MTTmuxSession.swift */; };
 		4D540001000000000000B022 /* MTSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A022 /* MTSidebarView.swift */; };
 		4D540001000000000000B023 /* MTHostContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A023 /* MTHostContext.swift */; };
@@ -160,6 +161,7 @@
 		BD67FC9B2732D4D300C1EE75 /* BackgroundTaskMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD67FC9A2732D4D300C1EE75 /* BackgroundTaskMonitor.swift */; };
 		BD74A7A7290061DE00ED01CF /* WhatsNewInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD74A7A6290061DE00ED01CF /* WhatsNewInfo.swift */; };
 		BD74A7C22905BD5800ED01CF /* WhatsNewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD74A7C12905BD5800ED01CF /* WhatsNewModelTests.swift */; };
+		4D540001000000000000B0F2 /* MTHostPasswordStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A0F2 /* MTHostPasswordStoreTests.swift */; };
 		BD7810A52640C36100114700 /* NWConnection+WriterTo.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7810A42640C36100114700 /* NWConnection+WriterTo.swift */; };
 		BD792A452A3B6A78009EE35F /* GitHubSnippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD792A442A3B6A78009EE35F /* GitHubSnippets.swift */; };
 		BD792A4F2A3BDAAA009EE35F /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = BD792A4E2A3BDAAA009EE35F /* ZIPFoundation */; };
@@ -890,6 +892,7 @@
 		4D540001000000000000A017 /* COPYING */ = {isa = PBXFileReference; lastKnownFileType = text; path = COPYING; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A018 /* MTSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTSettingsView.swift; sourceTree = "<group>"; };
 		4D540001000000000000A021 /* MTHostsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTHostsView.swift; sourceTree = "<group>"; };
+		4D540001000000000000A0F1 /* MTHostPasswordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTHostPasswordStore.swift; sourceTree = "<group>"; };
 		4D540001000000000000A034 /* MTTmuxSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTTmuxSession.swift; sourceTree = "<group>"; };
 		4D540001000000000000A022 /* MTSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTSidebarView.swift; sourceTree = "<group>"; };
 		4D540001000000000000A023 /* MTHostContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTHostContext.swift; sourceTree = "<group>"; };
@@ -961,6 +964,7 @@
 		BD67FC9A2732D4D300C1EE75 /* BackgroundTaskMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTaskMonitor.swift; sourceTree = "<group>"; };
 		BD74A7A6290061DE00ED01CF /* WhatsNewInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewInfo.swift; sourceTree = "<group>"; };
 		BD74A7C12905BD5800ED01CF /* WhatsNewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewModelTests.swift; sourceTree = "<group>"; };
+		4D540001000000000000A0F2 /* MTHostPasswordStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTHostPasswordStoreTests.swift; sourceTree = "<group>"; };
 		BD7810A42640C36100114700 /* NWConnection+WriterTo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NWConnection+WriterTo.swift"; sourceTree = "<group>"; };
 		BD792A442A3B6A78009EE35F /* GitHubSnippets.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GitHubSnippets.swift; sourceTree = "<group>"; };
 		BD81521C27387D1F002BB169 /* Certificates.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Certificates.swift; sourceTree = "<group>"; };
@@ -1886,6 +1890,7 @@
 			children = (
 				4D540001000000000000A021 /* MTHostsView.swift */,
 				4D540001000000000000A034 /* MTTmuxSession.swift */,
+				4D540001000000000000A0F1 /* MTHostPasswordStore.swift */,
 			);
 			path = Hosts;
 			sourceTree = "<group>";
@@ -2436,6 +2441,7 @@
 				BD8BBF0825F819970084705F /* SEKeyTests.swift */,
 				D265FBC42317E5090017EAC4 /* SessionParamsTests.swift */,
 				BD74A7C12905BD5800ED01CF /* WhatsNewModelTests.swift */,
+				4D540001000000000000A0F2 /* MTHostPasswordStoreTests.swift */,
 				BD33F7862AAA7C4300CD16EE /* MoshBootstrapTests.swift */,
 				BD55D69B2F7D744B00EE80EA /* TerminalStyleTests.swift */,
 			);
@@ -3650,6 +3656,7 @@
 			files = (
 				A2DDC00000000000000000B2 /* MTKanaConverterTests.swift in Sources */,
 				BD74A7C22905BD5800ED01CF /* WhatsNewModelTests.swift in Sources */,
+				4D540001000000000000B0F2 /* MTHostPasswordStoreTests.swift in Sources */,
 				BDE7C45C29DCAEFA005E033E /* FileLocationPathTests.swift in Sources */,
 				BD55D69C2F7D744B00EE80EA /* TerminalStyleTests.swift in Sources */,
 				D20CBA4F2360319600D93301 /* NSCoder+CodingKey.swift in Sources */,
@@ -3857,6 +3864,7 @@
 				4D540001000000000000B018 /* MTSettingsView.swift in Sources */,
 				4D540001000000000000B021 /* MTHostsView.swift in Sources */,
 				4D540001000000000000B034 /* MTTmuxSession.swift in Sources */,
+				4D540001000000000000B0F1 /* MTHostPasswordStore.swift in Sources */,
 				4D540001000000000000B022 /* MTSidebarView.swift in Sources */,
 				4D540001000000000000B023 /* MTHostContext.swift in Sources */,
 				4D540001000000000000B024 /* MTInputGuard.swift in Sources */,
