@@ -68,10 +68,11 @@ help - Quick help
       return firstUsagePrompt
     }
 
-    if mustDisplayVersionPrompt() {
-      promptDisplayed()
-      return prompt
-    }
+    // MoshTerm: whatsnew コマンドを外したので、「New Blink …! Check "whatsnew"」の案内は出さない。
+    // if mustDisplayVersionPrompt() {
+    //   promptDisplayed()
+    //   return prompt
+    // }
 
     return nil
   }

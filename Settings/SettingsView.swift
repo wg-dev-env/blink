@@ -48,7 +48,8 @@ struct SettingsView: View {
 
   var body: some View {
     List {
-      if _entitlements.earlyAccessFeatures.active && _entitlements.earlyAccessFeatures.period == .Trial {
+      // MoshTerm: Blink の課金まわり（試用中のサポート・Subscription 欄・Build Beta）は出さない（MTBlinkPurchases）。
+      if MTBlinkPurchases.showsUI && _entitlements.earlyAccessFeatures.active && _entitlements.earlyAccessFeatures.period == .Trial {
         Section {
           Row {
             Label(title: {
@@ -65,6 +66,7 @@ struct SettingsView: View {
         }
       }
 
+      if MTBlinkPurchases.showsUI {
       Section("Subscription") {
         HStack {
           Label(_entitlements.currentPlanName(), systemImage: "bag")
@@ -91,6 +93,7 @@ struct SettingsView: View {
               })
           }.disabled(_entitlements.earlyAccessFeatures.period != .Normal)
         }
+      }
       }
       Section("接続（Connect）") {
         Row {
@@ -184,15 +187,12 @@ struct SettingsView: View {
       }
 
       Section("サポート（Get in touch）") {
+        // MoshTerm: Blink のヘルプ・コミュニティ（Discord・Twitter・Reddit・Rate Blink など）の代わりに
+        // Iroha のサポート画面を出す（Blink/Custom/Settings/MTSupportView.swift）。
         Row {
           Label("ヘルプ（Support）", systemImage: "book")
         } details: {
-          SupportView()
-        }
-        Row {
-          Label("コミュニティ（Community）", systemImage: "bubble.left")
-        } details: {
-          FeedbackView()
+          MTSupportView()
         }
         // HStack {
         //   Button {

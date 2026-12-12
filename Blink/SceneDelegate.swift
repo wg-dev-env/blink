@@ -102,6 +102,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   }
 
   @objc private func _showPaywallIfNeeded() {
+    // MoshTerm: Blink の購入画面は出さない（Blink/Custom/Settings/MTBlinkPurchases.swift）。
+    guard MTBlinkPurchases.showsUI else {
+      return
+    }
+
     let entitlements = EntitlementsManager.shared
 
     let doShowPaywall = !entitlements.hasActiveSubscriptions()
