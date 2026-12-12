@@ -119,6 +119,7 @@ final class MTHostsModel: ObservableObject {
     guard let host = BKHosts.withHost(alias) else { return }
     BKHosts.all()?.remove(host)
     BKHosts.forceSave()
+    MTHostPasswordStore.didDelete([host])
     BKHosts.saveAllToSSHConfig()
     reload()
     Self.notifyChanged()

@@ -89,6 +89,8 @@ void __setupProcessEnv(void) {
   [Migrator perform];
 
   [AppDelegate reloadDefaults];
+  // MoshTerm: 接続先の読み込み後に、どの接続先からも参照されていないパスワードを消す
+  [MTHostPasswordStore cleanupOrphans];
   [[UIView appearance] setTintColor:[UIColor blinkTint]];
 
   // MoshTerm: 端末名（UIDevice.current.name＝メインスレッド専用）をここで一度だけ読んで

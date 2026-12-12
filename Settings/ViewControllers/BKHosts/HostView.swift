@@ -766,6 +766,7 @@ struct HostView: View {
   }
 
   private func _saveHost() {
+    let previousAlias = _host?.host // MoshTerm: saveHost が書き換える前の別名（キーチェーンの後始末用）
     let savedHost = BKHosts.saveHost(
       _host?.host.trimmingCharacters(in: .whitespacesAndNewlines),
       withNewHost: _cleanAlias,
@@ -798,6 +799,7 @@ struct HostView: View {
     host.environment = NSNumber(value: _mtEnvironment.rawValue)
     host.frameStyle = NSNumber(value: _mtFrameStyle.rawValue)
     BKHosts.save()
+    MTHostPasswordStore.didSave(host, previousAlias: previousAlias)
 
     BKHosts.updateHost(host.host, withiCloudId: host.iCloudRecordId, andLastModifiedTime: Date())
     BKiCloudSyncHandler.shared()?.check(forReachabilityAndSync: nil)
