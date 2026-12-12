@@ -410,12 +410,13 @@ class PurchasesUserModel: ObservableObject {
 
 // MARK: Open links
 extension PurchasesUserModel {
+  // MoshTerm: 行き先は Blink/Custom/Settings/MTLinks.swift にまとめてある。
   func openPrivacyAndPolicy() {
-    blink_openurl(URL(string: "https://blink.sh/pp")!)
+    blink_openurl(MTLinks.privacyPolicy)
   }
 
   func openTermsOfUse() {
-    blink_openurl(URL(string: "https://blink.sh/blink-gpl")!)
+    blink_openurl(MTLinks.termsOfUse)
   }
 
   func openHelp() {
