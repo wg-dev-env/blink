@@ -23,23 +23,20 @@ import Foundation
 
 /// アプリから開くポリシー・規約・サポートの URL（1 か所にまとめたもの）。
 ///
-/// 共通サイトのドメイン、URL のパス、規約の行き先（共通サイトの規約か、Apple 標準の EULA か）は
-/// まだ決まっていない。ここの値は、まとめる前にアプリが開いていた値をそのまま移しただけで、
-/// どれも差し替えが要る。決まったら、このファイルの値だけを直せば
-/// 設定画面と Blink の課金画面の両方に効く。
+/// 行き先はアプリ共通の静的サイト（GitHub リポジトリ wg-dev-env/wgdev-site を GitHub Pages で配信）。
+/// 独自ドメインは取らず、GitHub Pages の既定の URL をそのまま使う。
+/// 利用規約は Apple 標準の EULA ではなく、共通サイトの利用規約を開く。
+/// ここの値を直せば、設定画面・課金画面・サポート画面のすべてに効く。
 ///
-/// ソースコードの入手先（GPL）は `MTAppInfo.sourceCodeURL` にある（確定済み）。
+/// ソースコードの入手先（GPL）は `MTAppInfo.sourceCodeURL` にある。
 enum MTLinks {
-  /// プライバシーポリシー。
-  /// 【未確定】いまの値は Blink 本家のポリシー。共通サイトのポリシーのページに差し替える。
-  static let privacyPolicy = URL(string: "https://blink.sh/pp")!
+  /// プライバシーポリシー（Iroha Terminal のアプリ別ページ。共通ポリシーへのリンクを含む）。
+  static let privacyPolicy = URL(string: "https://wg-dev-env.github.io/wgdev-site/privacy/moshterm/")!
 
-  /// 利用規約（設定の「Terms of Use」）。
-  /// 【未確定】いまの値は Blink の GPL 説明ページ。共通サイトの利用規約か Apple 標準の EULA に差し替える。
-  /// 向け直しても、GPL の本文はアプリ内（ライセンスの画面・About）で読める。
-  static let termsOfUse = URL(string: "https://blink.sh/blink-gpl")!
+  /// 利用規約（設定の「Terms of Use」・課金画面の規約リンク）。
+  /// GPL の本文はアプリ内（ライセンスの画面・About）で読める。
+  static let termsOfUse = URL(string: "https://wg-dev-env.github.io/wgdev-site/terms/")!
 
   /// サポートの窓口（設定 › サポート）。
-  /// 【未確定】いまの値は Blink 本家のサポート宛てメール。共通サイトのサポートのページに差し替える。
-  static let support = URL(string: "mailto:support@blink.sh")!
+  static let support = URL(string: "https://wg-dev-env.github.io/wgdev-site/support/")!
 }

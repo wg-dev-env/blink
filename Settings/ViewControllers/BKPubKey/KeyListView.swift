@@ -112,7 +112,11 @@ struct NewKeyMenuContentView: View {
       Form {
         plainTextKeySection
         secureEnclaveKeySection
-        passkeySection
+        // MoshTerm: パスキー（端末内・ハードウェアキー）の作成の入口を外す。
+        // どちらも RP ID が blink.sh 由来（NewPasskeyView.swift の rpIdWith）で、
+        // 本フォークは blink.sh の Associated Domains を持たないため作成できない見込み。
+        // 上流に追従しやすいよう NewPasskeyView・NewSecurityKeyView と passkeySection は残す。
+        // passkeySection
       }
       .onAppear {
         UITableView.appearance().sectionFooterHeight = 0
