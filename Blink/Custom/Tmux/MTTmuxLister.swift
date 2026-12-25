@@ -131,18 +131,39 @@ actor MTTmuxLister {
     // タイムアウト（withTimeout の cancelAll）が接続中に発生していたら、
     // 張れてしまった接続をすぐ畳んで終わる（コマンドを実行しない）
     try Task.checkCancellation()
-    // `#{...}` は tmux のフォーマット。名前にタブ・改行は入らない前提で name<TAB>windows。
     // セッションが 1 つも無いと tmux ls は終了コード 1 を返し、Citadel が throw して
     // 「取れなかった」扱いになってしまう。`|| true` で 0 に正規化し、空の出力＝0 件として
     // 扱う（MTTmuxKiller も同じ理由で終了コードを揃えている）
-    let cmd = "tmux ls -F '#{session_name}\t#{session_windows}' 2>/dev/null || true"
+    let cmd = "tmux ls -F '\(listFormat)' 2>/dev/null || true"
     let buffer = try await client.executeCommand(cmd)
     let text = buffer.getString(at: buffer.readerIndex, length: buffer.readableBytes) ?? ""
+    return parseList(text)
+  }
+
+  /// `tmux ls -F` に渡すフォーマット（`#{...}` は tmux の書式）。名前とウィンドウ数を `:` で区切る。
+  ///
+  /// 区切りにタブなどの制御文字を使ってはいけない。tmux は UTF-8 でないクライアント
+  /// （SSH の非対話実行はロケールが無いのでこれに当たる）へは制御文字を `_` に置き換えて
+  /// 出力する。以前はタブ区切りだったため `main-3<TAB>1` が `main-3_1` で届き、分割できずに
+  /// 1 行まるごとを名前として扱っていた。一覧には実在しない「実名_ウィンドウ数」が並び、
+  /// 選ぶと `tmux new -A -s main-3_1` で別のセッションを新しく作っていた（既存のセッションに
+  /// 戻れない・削除も実物に当たらない）。`:` は tmux がセッション名に使わせない文字
+  /// （名前に入れると `_` に置き換えられる）なので、名前と衝突しない。
+  static let listFormat = "#{session_name}:#{session_windows}"
+
+  /// `tmux ls -F listFormat` の出力を読む。最後の `:` より前が名前、後ろがウィンドウ数。
+  static func parseList(_ text: String) -> [MTTmuxSessionInfo] {
     var result: [MTTmuxSessionInfo] = []
     for line in text.split(whereSeparator: \.isNewline) {
-      let cols = line.split(separator: "\t", maxSplits: 1).map(String.init)
-      guard let name = cols.first, !name.isEmpty else { continue }
-      let windows = cols.count > 1 ? Int(cols[1].trimmingCharacters(in: .whitespaces)) ?? 1 : 1
+      guard let sep = line.lastIndex(of: ":") else {
+        // 区切りが無い行は名前だけとして扱う（ウィンドウ数は不明なので 1）
+        let name = line.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty { result.append(MTTmuxSessionInfo(name: name, windows: 1)) }
+        continue
+      }
+      let name = String(line[..<sep])
+      guard !name.isEmpty else { continue }
+      let windows = Int(line[line.index(after: sep)...].trimmingCharacters(in: .whitespaces)) ?? 1
       result.append(MTTmuxSessionInfo(name: name, windows: windows))
     }
     return result
