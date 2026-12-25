@@ -1,0 +1,49 @@
+//////////////////////////////////////////////////////////////////////////////////
+//
+// 64_MoshTerm カスタム
+//
+// tmux セッション一覧（MTTmuxLister）の出力の読み取りを確かめる。
+//
+// This file is part of a fork of Blink (GPL-3.0).
+// 本ファイルも GPL-3.0 で提供される。
+//
+//////////////////////////////////////////////////////////////////////////////////
+
+import XCTest
+
+@testable import Blink
+
+class MTTmuxListerTests: XCTestCase {
+
+  /// 区切りに制御文字を使わない。tmux は UTF-8 でないクライアントへ制御文字を `_` に
+  /// 置き換えて出力するため、タブ区切りだと名前が「実名_ウィンドウ数」に化ける
+  func testListFormatHasNoControlCharacters() {
+    XCTAssertFalse(MTTmuxLister.listFormat.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f })
+    XCTAssertEqual(MTTmuxLister.listFormat, "#{session_name}:#{session_windows}")
+  }
+
+  func testParsesNameAndWindows() {
+    let list = MTTmuxLister.parseList("main-23:1\nmain-7:3\nobsidian-remote-control:1\n")
+    XCTAssertEqual(list.map(\.name), ["main-23", "main-7", "obsidian-remote-control"])
+    XCTAssertEqual(list.map(\.windows), [1, 3, 1])
+  }
+
+  /// 末尾が `_1` の実在する名前を、そのまま読む（削って別名にしない）
+  func testKeepsUnderscoreSuffixedNames() {
+    let list = MTTmuxLister.parseList("main-6_1:2\nmain-6_1_1_1_1:1")
+    XCTAssertEqual(list.map(\.name), ["main-6_1", "main-6_1_1_1_1"])
+    XCTAssertEqual(list.map(\.windows), [2, 1])
+  }
+
+  func testEmptyOutputMeansNoSessions() {
+    XCTAssertTrue(MTTmuxLister.parseList("").isEmpty)
+    XCTAssertTrue(MTTmuxLister.parseList("\n\n").isEmpty)
+  }
+
+  func testTolerantOfOddLines() {
+    // 区切りが無い行は名前だけ、名前が空の行は捨てる、数でないウィンドウ数は 1、CRLF も読む
+    let list = MTTmuxLister.parseList("plain\r\n:4\nwork:x\nlast:12\r\n")
+    XCTAssertEqual(list.map(\.name), ["plain", "work", "last"])
+    XCTAssertEqual(list.map(\.windows), [1, 1, 12])
+  }
+}
