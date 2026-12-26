@@ -37,7 +37,7 @@ struct MTSettingsView: View {
   @ObservedObject private var themeStore = MTThemeStore.shared
   @ObservedObject private var shield = MTShieldCenter.shared
   // S17: 接続時に tmux セッションピッカーを出すか（既定 ON。OFF＝即接続）
-  @AppStorage("MTTmuxPickerEnabled") private var tmuxPickerEnabled = true
+  @AppStorage("MTTmuxPickerEnabled") private var tmuxPickerEnabled = false
   // S24: かな漢字変換をどちらで行うか（既定: iOS。オプトイン — 無自覚に azooKey になる事故を防ぐ）
   @AppStorage(MTKanaIME.engineDefaultsKey) private var kanaEngine = MTKanaIME.Engine.system.rawValue
 
@@ -112,7 +112,7 @@ struct MTSettingsView: View {
       } header: {
         Text("tmux")
       } footer: {
-        Text("ON にすると、tmux 自動アタッチが有効なホストへ Mosh 接続するとき、サーバーの既存セッション一覧から選べます（新規作成・すべて開く・複数選択）。OFF では毎回まっさらな新規セッションに即接続します。")
+        Text("OFF（既定）では、ホストをタップすると前回使った tmux セッションへそのまま戻ります。ON にすると、接続のたびにサーバーのセッション一覧から選びます。OFF のままでも、ホストの長押し「セッションを選ぶ…」で一覧を出せます。")
       }
 
       // 5. 同期と通知（エンタイトルメント復活まで無効）

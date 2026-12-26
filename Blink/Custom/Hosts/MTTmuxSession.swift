@@ -23,21 +23,22 @@ import BlinkConfig
 import Combine
 import Foundation
 
-/// セッションごとの tmux セッション名の対応表（要件4「複数接続」）。
+/// セッションごとの tmux セッション名の対応表と、ホストごとの「最後に使ったセッション名」。
 ///
-/// 同じホストへ複数回 Mosh 接続したとき、全部が `tmux new -A -s main` で同じ tmux
-/// セッションに合流して画面が鏡写しになるのを防ぐ。新規接続には、同じホストの生存
-/// セッションと衝突しないユニークな名前（`main` → `main-2` → `main-3` …）を割り当てる。
+/// - タブ → tmux 名（`names`）：どのタブがどの tmux セッションにつないでいるか。開いている
+///   セッションを選んだときにそのタブへ切り替える・タブ名に出す・削除でサーバー側を終了する、
+///   に使う。
+/// - ホスト → 最後に使った tmux 名（`lastNames`）：ホストをタップしたときの行き先。
+///   「さっきの続きに戻る」をワンタップにするために覚える。
 ///
-/// 割り当てた名前は接続コマンドに埋め込まれるため、Mosh は encoded state の復元で、
-/// SSH は reconnectionCommand の再実行で、どちらも同じ tmux セッションへ戻る（「切れない」）。
-/// この対応表自体は主に「次に割り当てる名前の衝突判定」に使い、生存セッションの名前を覚えておく。
+/// 以前は新しい接続のたびに `main-1` `main-2` … と使い回さない連番を振っていた（同じホストへ
+/// 複数つないだときの鏡写しを避けるため）。しかしタブを閉じてもサーバーの tmux は残すので
+/// 使うほど溜まり、連番では戻る先も分からなかった。今は固定の名前へ `tmux new -A -s` で
+/// 戻り、鏡写しは「開いていればそのタブへ切り替える」（SpaceController）で防ぐ。
 final class MTTmuxSession: ObservableObject {
   static let shared = MTTmuxSession()
 
   private static let storeKey = "MTSessionTmuxNames"
-  /// 新規接続に振る番号の採番カウンタ。一度使った番号は二度と再利用しない（永続）。
-  private static let counterKey = "MTSessionTmuxCounter"
 
   /// セッションキー → そのセッションが使っている tmux セッション名
   @Published private(set) var names: [UUID: String]
@@ -72,30 +73,38 @@ final class MTTmuxSession: ObservableObject {
       forKey: Self.storeKey)
   }
 
-  /// 新規接続に割り当てる tmux セッション名を決める。
-  ///
-  /// `base`（ホスト設定の名前。既定 "main"）に、**一度も使っていない番号**を付けて
-  /// `base-1` `base-2` … を返す。素の `base` は決して返さない。
-  ///
-  /// なぜ「使い回さない」か:
-  /// 以前は「今追跡しているセッションが使っていない最小の名前」を返していたため、
-  /// タブを閉じると名前が空き、次の新規接続で同じ名前を再利用していた。ところが
-  /// 閉じても**サーバー側の tmux セッションは生きたまま**なので、`tmux new -A -s <名前>`
-  /// が生き残った同名セッションへ再アタッチし、「閉じたタブの内容が新規タブに写る
-  /// （鏡写し）」不具合になっていた。番号を単調に増やして二度と再利用しないことで、
-  /// 新規接続は必ずサーバーに存在しない名前になり、独立したまっさらなセッションになる。
-  /// 再開（切れない）は接続コマンドに同名が焼き込まれているので従来どおり戻れる。
-  ///
-  /// カウンタは永続し、アプリ再起動後も続きから採番する（`forAlias` は将来の拡張用。
-  /// 現状は全ホスト共通のカウンタで一意性を保証する）。
-  func assignName(forAlias alias: String, base: String) -> String {
-    return "\(base)-\(nextCounter())"
+  // MARK: - ホストごとの「最後に使ったセッション」
+
+  private static let lastNamesKey = "MTLastTmuxNames"
+
+  /// このホストで最後に使った tmux セッション名。無ければ nil
+  func lastName(forAlias alias: String) -> String? {
+    let stored = UserDefaults.standard.dictionary(forKey: Self.lastNamesKey) as? [String: String]
+    return stored?[alias]
   }
 
-  /// 次の採番番号を返す（1 から始まり、呼ぶたびに +1 して永続）。
-  private func nextCounter() -> Int {
-    let next = UserDefaults.standard.integer(forKey: Self.counterKey) + 1
-    UserDefaults.standard.set(next, forKey: Self.counterKey)
-    return next
+  func noteLastName(_ name: String, forAlias alias: String) {
+    var stored = UserDefaults.standard.dictionary(forKey: Self.lastNamesKey) as? [String: String] ?? [:]
+    guard stored[alias] != name else { return }
+    stored[alias] = name
+    UserDefaults.standard.set(stored, forKey: Self.lastNamesKey)
+  }
+
+  /// ホストをタップしたときの行き先。最後に使った名前、無ければホスト設定の名前（`base`）。
+  /// 覚えている名前が接続コマンドに埋め込めない形なら `base` に戻す
+  func nameToReturn(forAlias alias: String, base: String) -> String {
+    if let last = lastName(forAlias: alias), TmuxAutoAttach.isSafeSessionName(last) {
+      return last
+    }
+    return base
+  }
+
+  /// 新しく作るセッションの名前の候補。`existing`（サーバーにある名前）と重ならない最小のもの
+  /// （`base` → `base-2` → `base-3` …）
+  static func suggestNewName(base: String, existing: Set<String>) -> String {
+    guard existing.contains(base) else { return base }
+    var n = 2
+    while existing.contains("\(base)-\(n)") { n += 1 }
+    return "\(base)-\(n)"
   }
 }

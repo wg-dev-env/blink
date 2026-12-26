@@ -134,6 +134,8 @@ struct MTHostsView: View {
   let onClose: () -> Void
   /// ファイル転送（SFTP, S16）を開く。未指定なら項目を出さない
   var onSFTP: ((String) -> Void)? = nil
+  /// サーバーの tmux セッション一覧から選んで開く。未指定なら項目を出さない
+  var onPickSession: ((String) -> Void)? = nil
 
   @EnvironmentObject private var nav: Nav
   @ObservedObject private var themeStore = MTThemeStore.shared
@@ -187,7 +189,7 @@ struct MTHostsView: View {
         } header: {
           Text("ホスト")
         } footer: {
-          Text("タップで Mosh 接続。長押しで SSH 接続・編集。左スワイプで削除。")
+          Text("タップで Mosh 接続（tmux は前回のセッションへ戻ります）。長押しでセッションを選ぶ・SSH 接続・編集。左スワイプで削除。")
         }
 
         Section {
@@ -277,6 +279,9 @@ struct MTHostsView: View {
     .onTapGesture { onConnect(item.alias, .mosh) }
     .contextMenu {
       Button(MTConnectKind.mosh.label) { onConnect(item.alias, .mosh) }
+      if item.tmuxName != nil, let onPickSession {
+        Button("セッションを選ぶ…") { onPickSession(item.alias) }
+      }
       Button(MTConnectKind.ssh.label) { onConnect(item.alias, .ssh) }
       if let onSFTP {
         Button("ファイル（SFTP）") { onSFTP(item.alias) }

@@ -47,3 +47,25 @@ class MTTmuxListerTests: XCTestCase {
     XCTAssertEqual(list.map(\.windows), [1, 1, 12])
   }
 }
+
+class MTTmuxSessionNameTests: XCTestCase {
+
+  /// 新しく作る名前の候補は、サーバーにある名前と重ならない最小のもの
+  func testSuggestNewName() {
+    XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: []), "main")
+    XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: ["work"]), "main")
+    XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: ["main"]), "main-2")
+    XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: ["main", "main-2", "main-4"]), "main-3")
+  }
+
+  /// ホストをタップしたときの行き先は、最後に使った名前。無ければホスト設定の名前
+  func testNameToReturn() {
+    let alias = "test-host-\(UUID().uuidString)"
+    XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "main")
+    MTTmuxSession.shared.noteLastName("work", forAlias: alias)
+    XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "work")
+    // 接続コマンドに埋め込めない名前を覚えていたら、ホスト設定の名前に戻す
+    MTTmuxSession.shared.noteLastName("bad name;rm", forAlias: alias)
+    XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "main")
+  }
+}

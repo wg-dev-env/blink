@@ -27,6 +27,8 @@ struct MTSidebarView: View {
   @ObservedObject var model: MTTabBarModel
   let onSelect: (UUID) -> Void
   let onConnect: (String, MTConnectKind) -> Void
+  /// サーバーの tmux セッション一覧から選んで開く。未指定なら項目を出さない
+  var onPickSession: ((String) -> Void)? = nil
   let onNewConnection: () -> Void
   let onRename: (UUID) -> Void
   let onClose: (UUID) -> Void
@@ -182,6 +184,9 @@ struct MTSidebarView: View {
     .onTapGesture { onConnect(host.alias, .mosh) }
     .contextMenu {
       Button(MTConnectKind.mosh.label) { onConnect(host.alias, .mosh) }
+      if host.tmuxName != nil, let onPickSession {
+        Button("セッションを選ぶ…") { onPickSession(host.alias) }
+      }
       Button(MTConnectKind.ssh.label) { onConnect(host.alias, .ssh) }
     }
     .accessibilityElement(children: .ignore)
