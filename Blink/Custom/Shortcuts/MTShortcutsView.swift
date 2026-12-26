@@ -148,7 +148,7 @@ struct MTShortcutsView: View {
     .connectSheetShow:    "接続先を開く",
     .tmuxPickerShow:      "tmux セッションを開く",
     .sftpShow:            "ファイル（SFTP）を開く",
-    .disconnectCurrent:   "この接続を切断",
+    .disconnectCurrent:   "このタブを閉じる",
     .sessionHide:         "このセッションを隠す",
     .windowNew:           "新しいウィンドウ",
     .windowClose:         "ウィンドウを閉じる",

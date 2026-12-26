@@ -44,7 +44,7 @@ struct MTSettingsMenu: View {
   let onShieldNow: () -> Void
   /// ファイル転送（SFTP, S16）。未指定なら項目を出さない
   var onSFTP: (() -> Void)? = nil
-  /// この接続を切断（S18。確認は呼び出し側で出す）。未指定なら項目を出さない
+  /// 表示中のタブを閉じる（タブの「×」と同じ。サーバーの tmux は残る）。未指定なら項目を出さない
   var onDisconnect: (() -> Void)? = nil
   /// コマンドライブラリ（S19）。未指定なら項目を出さない
   var onCommandLibrary: (() -> Void)? = nil
@@ -66,8 +66,9 @@ struct MTSettingsMenu: View {
     Button { onShieldNow() } label: { Label("今すぐ伏せる", systemImage: "eye.slash") }
     if let onDisconnect {
       Divider()
-      Button(role: .destructive) { onDisconnect() } label: {
-        Label("この接続を切断", systemImage: "bolt.horizontal.circle")
+      // 「×」と同じ処理で、tmux は残るのでつなぎ直せる。破壊的な見た目にも確認にもしない
+      Button { onDisconnect() } label: {
+        Label("このタブを閉じる", systemImage: "xmark.circle")
       }
     }
   }
@@ -150,9 +151,9 @@ struct MTTabBarView: View {
                 Button("隠す") { sessionsStore.hide(item.key) }
                 // 「閉じる」は iOS 側の接続を切るだけ（サーバーの tmux は残す）。
                 // 本当に消したいとき用に「削除」を別に出す（セッション一覧と同じ破壊的削除）。
-                Button("閉じる") { onClose(item.key) }
+                Button("閉じる（サーバーに残す）") { onClose(item.key) }
                 if let onDelete {
-                  Button("削除", role: .destructive) { onDelete(item.key) }
+                  Button("削除（サーバーからも消す）", role: .destructive) { onDelete(item.key) }
                 }
               }
               .id(item.key)
@@ -179,7 +180,7 @@ struct MTTabBarView: View {
             .frame(width: 44, height: 36)
             .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
         }
-        .accessibilityLabel(Text("メニュー（設定・ファイル・切断など）"))
+        .accessibilityLabel(Text("メニュー（設定・ファイル・タブを閉じるなど）"))
       }
 
       // 新規タブ

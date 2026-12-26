@@ -897,7 +897,7 @@ Please go to your subscriptions and cancel one of them!
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
       onSFTP: { [weak self] in self?._mtShowSFTPForCurrent() },
-      onDisconnect: { [weak self] in self?._mtDisconnectCurrentWithConfirm() },
+      onDisconnect: { [weak self] in self?._mtCloseCurrentTab() },
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
       // サイドバーがある iPad / Mac では歯車をサイドバー側に出すので、タブバーには出さない
@@ -1400,7 +1400,7 @@ Please go to your subscriptions and cancel one of them!
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
       onSFTP: { [weak self] in self?._mtShowSFTPForCurrent() },
-      onDisconnect: { [weak self] in self?._mtDisconnectCurrentWithConfirm() },
+      onDisconnect: { [weak self] in self?._mtCloseCurrentTab() },
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() }
     )
@@ -1759,20 +1759,14 @@ Please go to your subscriptions and cancel one of them!
     _mtShowSFTP(alias: alias)
   }
 
-  /// 現在タブのセッションを、確認ダイアログを出してから切断（＝閉じる）。S18。
-  /// タブの「×」やコンテキストメニューの「閉じる」は即閉じのまま（ここだけ確認を付ける）。
-  private func _mtDisconnectCurrentWithConfirm() {
+  /// 表示中のタブを閉じる（…メニュー・⌘⇧D）。タブの「×」と同じ処理。
+  ///
+  /// 以前は「この接続を切断」という名前で、ここだけ確認ダイアログを出していた。
+  /// しかし中身は「閉じる」と同じで、サーバーの tmux は残るのでつなぎ直せる。
+  /// 取り消せる操作に確認は出さない（HIG）。本当に消すのは「削除」で、そちらは確認する。
+  private func _mtCloseCurrentTab() {
     guard let key = _currentKey else { return }
-    let name = MTSessionsStore.shared.title(for: key)
-      ?? MTHostContext.shared.alias(for: key)
-      ?? "この接続"
-    let alert = UIAlertController(
-      title: "「\(name)」を切断しますか？", message: nil, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel))
-    alert.addAction(UIAlertAction(title: "切断", style: .destructive) { [weak self] _ in
-      self?._mtCloseSession(key)
-    })
-    present(alert, animated: true)
+    _mtCloseSession(key)
   }
 
   /// SFTP ファイルブラウザ（S16）を presented sheet で開く
@@ -2205,7 +2199,7 @@ extension SpaceController {
         _mtShowSFTP(alias: alias)
       }
     case .commandBlocksShow: _mtShowCommandBlocks()
-    case .disconnectCurrent: _mtDisconnectCurrentWithConfirm()
+    case .disconnectCurrent: _mtCloseCurrentTab()
     case .shieldNow: _mtShieldNow()
     case .paletteCycle: MTThemeStore.shared.cycleTerminalPalette()
     case .commandLibraryShow: _mtShowCommandLibrary()
