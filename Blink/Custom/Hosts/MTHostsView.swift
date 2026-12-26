@@ -290,11 +290,12 @@ struct MTHostsView: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("\(item.alias)、\(item.display)。Mosh で接続"))
+    .accessibilityAddTraits(.isButton)
   }
 
   private func tag(_ text: String, color: Color) -> some View {
     Text(text)
-      .font(MTFont.mono(10))
+      .font(MTFont.mono(11))
       .foregroundColor(color)
       .padding(.horizontal, 5)
       .padding(.vertical, 2)
