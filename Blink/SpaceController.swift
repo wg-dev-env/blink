@@ -1650,6 +1650,10 @@ Please go to your subscriptions and cancel one of them!
     let view = MTTmuxPickerView(
       alias: alias,
       baseName: base,
+      openNames: Set(_viewportsKeys.compactMap { key in
+        MTHostContext.shared.alias(for: key) == alias && !_mtIsHidden(key)
+          ? MTTmuxSession.shared.name(for: key) : nil
+      }),
       // シートの dismiss アニメーションと接続側の setViewControllers（ページ切替）が
       // 重なると、新規タブが前面に出ないことがある。一覧シート（MTSessionsView）と同じく、
       // 閉じ終わってから接続する。待ち時間は決め打ちせず dismiss の completion で続ける。

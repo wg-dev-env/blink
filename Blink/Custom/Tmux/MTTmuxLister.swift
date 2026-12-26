@@ -36,6 +36,10 @@ struct MTTmuxSessionInfo: Identifiable, Hashable, Sendable {
   var id: String { name }
   let name: String
   let windows: Int
+  /// つないでいる端末（クライアント）の数。このアプリ自身のタブも数に入る
+  var attached: Int = 0
+  /// 最後に動きがあった時刻。取れなかったら nil
+  var lastActivity: Date? = nil
 }
 
 /// 一覧取得の結果。
@@ -140,7 +144,8 @@ actor MTTmuxLister {
     return parseList(text)
   }
 
-  /// `tmux ls -F` に渡すフォーマット（`#{...}` は tmux の書式）。名前とウィンドウ数を `:` で区切る。
+  /// `tmux ls -F` に渡すフォーマット（`#{...}` は tmux の書式）。
+  /// 名前・ウィンドウ数・つないでいる端末の数・最後に動いた時刻（UNIX 秒）を `:` で区切る。
   ///
   /// 区切りにタブなどの制御文字を使ってはいけない。tmux は UTF-8 でないクライアント
   /// （SSH の非対話実行はロケールが無いのでこれに当たる）へは制御文字を `_` に置き換えて
@@ -149,24 +154,31 @@ actor MTTmuxLister {
   /// 選ぶと `tmux new -A -s main-3_1` で別のセッションを新しく作っていた（既存のセッションに
   /// 戻れない・削除も実物に当たらない）。`:` は tmux がセッション名に使わせない文字
   /// （名前に入れると `_` に置き換えられる）なので、名前と衝突しない。
-  static let listFormat = "#{session_name}:#{session_windows}"
+  static let listFormat =
+    "#{session_name}:#{session_windows}:#{session_attached}:#{session_activity}"
 
-  /// `tmux ls -F listFormat` の出力を読む。最後の `:` より前が名前、後ろがウィンドウ数。
+  /// `tmux ls -F listFormat` の出力を読む。並びは最後に動いた時刻の新しい順
+  /// （時刻が取れないものは後ろ、同じなら元の順）。
   static func parseList(_ text: String) -> [MTTmuxSessionInfo] {
     var result: [MTTmuxSessionInfo] = []
     for line in text.split(whereSeparator: \.isNewline) {
-      guard let sep = line.lastIndex(of: ":") else {
-        // 区切りが無い行は名前だけとして扱う（ウィンドウ数は不明なので 1）
-        let name = line.trimmingCharacters(in: .whitespaces)
-        if !name.isEmpty { result.append(MTTmuxSessionInfo(name: name, windows: 1)) }
-        continue
-      }
-      let name = String(line[..<sep])
-      guard !name.isEmpty else { continue }
-      let windows = Int(line[line.index(after: sep)...].trimmingCharacters(in: .whitespaces)) ?? 1
-      result.append(MTTmuxSessionInfo(name: name, windows: windows))
+      // 名前に `:` は入らないので、先頭の項目が名前。後ろの項目は欠けていてもよい
+      let cols = line.split(separator: ":", omittingEmptySubsequences: false)
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+      guard let name = cols.first, !name.isEmpty else { continue }
+      func int(_ i: Int) -> Int? { cols.count > i ? Int(cols[i]) : nil }
+      result.append(MTTmuxSessionInfo(
+        name: name,
+        windows: int(1) ?? 1,
+        attached: int(2) ?? 0,
+        lastActivity: int(3).flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil }))
     }
-    return result
+    // sorted は安定ではないので、元の位置を添えて順序を決める
+    return result.enumerated().sorted { a, b in
+      let ta = a.element.lastActivity ?? .distantPast
+      let tb = b.element.lastActivity ?? .distantPast
+      return ta != tb ? ta > tb : a.offset < b.offset
+    }.map(\.element)
   }
 
   /// 処理とタイマーを競走させ、先に終わった方を採る。

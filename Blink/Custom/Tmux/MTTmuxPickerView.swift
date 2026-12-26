@@ -37,6 +37,8 @@ struct MTTmuxPickerView: View {
   let alias: String
   /// ホスト設定の tmux セッション名（既定 main）。新しく作る名前の候補の元
   let baseName: String
+  /// このウィンドウのタブで開いている tmux セッション名（選ぶとそのタブへ切り替わる）
+  var openNames: Set<String> = []
   /// 既存セッションへアタッチ（複数可）
   let onAttach: ([String]) -> Void
   /// 新規セッションを、この名前で作成（同じ名前があればそこへつなぐ）
@@ -91,6 +93,9 @@ struct MTTmuxPickerView: View {
           } label: {
             Label("新しいセッションを作成", systemImage: "plus.circle")
           }
+          // 取得が終わるまでは押せない。待ちきれずに押すと、既存のセッションが
+          // あるのに新しく作ってしまう（取得は最長 8 秒で、失敗しても押せるようになる）
+          .disabled(loading)
           if !sessions.isEmpty {
             Button {
               onAttach(openable.map(\.name))   // 閉じるのは SpaceController 側
@@ -286,11 +291,19 @@ struct MTTmuxPickerView: View {
         .frame(width: 20, alignment: .trailing)
       VStack(alignment: .leading, spacing: 2) {
         Text(session.name).foregroundColor(canOpen ? .primary : .secondary)
-        Text(canOpen ? "\(session.windows) ウィンドウ"
+        Text(canOpen ? detail(session)
                      : "名前に使えない文字があるため、ここからは開けません（削除はできます）")
           .font(MTFont.ui(12, relativeTo: .caption)).foregroundColor(.secondary)
       }
       Spacer()
+      if canOpen, openNames.contains(session.name) {
+        Text("開いています")
+          .font(MTFont.ui(11, .medium))
+          .foregroundColor(theme.ok.color)
+          .padding(.horizontal, 8)
+          .padding(.vertical, 3)
+          .background(Capsule().stroke(theme.ok.color, lineWidth: 1))
+      }
       if selecting {
         Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
           .foregroundColor(isChecked ? theme.accent.color : .secondary)
@@ -308,6 +321,28 @@ struct MTTmuxPickerView: View {
       if !selecting { selecting = true }
       selected.insert(session.name)
     }
+  }
+
+  /// 行の 2 行目：ウィンドウ数・最後に動いた時刻・ほかの端末がつないでいるか
+  private func detail(_ session: MTTmuxSessionInfo) -> String {
+    var parts = ["\(session.windows) ウィンドウ"]
+    if let last = session.lastActivity {
+      let interval = Date().timeIntervalSince(last)
+      if interval < 60 {
+        parts.append("たった今")
+      } else if interval >= 86400 {
+        parts.append("\(Int(interval / 86400))日前")
+      } else {
+        parts.append(MTLifelineView.ago(interval))
+      }
+    }
+    // つないでいる端末の数には、このアプリ自身のタブも入る。開いているタブの分を引いて
+    // 残りがあれば、ほかの端末（別の iPhone・Mac のターミナル）がつないでいる
+    let others = session.attached - (openNames.contains(session.name) ? 1 : 0)
+    if others > 0 {
+      parts.append("ほかの端末が接続中")
+    }
+    return parts.joined(separator: " · ")
   }
 
   private func load() async {

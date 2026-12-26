@@ -19,7 +19,7 @@ class MTTmuxListerTests: XCTestCase {
   /// 置き換えて出力するため、タブ区切りだと名前が「実名_ウィンドウ数」に化ける
   func testListFormatHasNoControlCharacters() {
     XCTAssertFalse(MTTmuxLister.listFormat.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f })
-    XCTAssertEqual(MTTmuxLister.listFormat, "#{session_name}:#{session_windows}")
+    XCTAssertTrue(MTTmuxLister.listFormat.hasPrefix("#{session_name}:#{session_windows}:"))
   }
 
   func testParsesNameAndWindows() {
@@ -33,6 +33,15 @@ class MTTmuxListerTests: XCTestCase {
     let list = MTTmuxLister.parseList("main-6_1:2\nmain-6_1_1_1_1:1")
     XCTAssertEqual(list.map(\.name), ["main-6_1", "main-6_1_1_1_1"])
     XCTAssertEqual(list.map(\.windows), [2, 1])
+  }
+
+  /// つないでいる端末の数と最後に動いた時刻を読み、新しい順に並べる
+  func testParsesAttachedAndActivityAndSortsNewestFirst() {
+    let list = MTTmuxLister.parseList("old:1:0:1000\nnew:2:1:3000\nmid:1:2:2000\nnotime:1\n")
+    XCTAssertEqual(list.map(\.name), ["new", "mid", "old", "notime"])
+    XCTAssertEqual(list.map(\.attached), [1, 2, 0, 0])
+    XCTAssertEqual(list.first?.lastActivity, Date(timeIntervalSince1970: 3000))
+    XCTAssertNil(list.last?.lastActivity)
   }
 
   func testEmptyOutputMeansNoSessions() {
