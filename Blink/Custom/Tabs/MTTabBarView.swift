@@ -90,6 +90,9 @@ struct MTTabBarView: View {
   /// このセッションをサーバーの tmux ごと終了して削除する（破壊的）。
   /// セッション一覧と操作を揃えるためタブ長押しにも出す。未指定なら項目を出さない
   var onDelete: ((UUID) -> Void)? = nil
+  /// 同じ接続先・同じ tmux セッションへつなぎ直す（固まったタブから抜ける手段）。
+  /// 未指定なら項目を出さない
+  var onReconnect: ((UUID) -> Void)? = nil
   let onSettings: () -> Void
   let onCommandBlocks: () -> Void
   let onShieldNow: () -> Void
@@ -148,6 +151,9 @@ struct MTTabBarView: View {
               .simultaneousGesture(TapGesture(count: 2).onEnded { onRename(item.key) })
               .contextMenu {
                 Button("名前を変更") { onRename(item.key) }
+                if let onReconnect {
+                  Button("つなぎ直す") { onReconnect(item.key) }
+                }
                 Button("隠す") { sessionsStore.hide(item.key) }
                 // 「閉じる」は iOS 側の接続を切るだけ（サーバーの tmux は残す）。
                 // 本当に消したいとき用に「削除」を別に出す（セッション一覧と同じ破壊的削除）。
@@ -308,6 +314,7 @@ final class MTTabBarHost: UIViewController {
     let onRename: (UUID) -> Void
     let onClose: (UUID) -> Void
     let onDelete: ((UUID) -> Void)?
+    let onReconnect: ((UUID) -> Void)?
     let onSettings: () -> Void
     let onCommandBlocks: () -> Void
     let onShieldNow: () -> Void
@@ -321,7 +328,8 @@ final class MTTabBarHost: UIViewController {
     var body: some View {
       VStack(spacing: 0) {
         MTTabBarView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
-                     onRename: onRename, onClose: onClose, onDelete: onDelete, onSettings: onSettings,
+                     onRename: onRename, onClose: onClose, onDelete: onDelete,
+                     onReconnect: onReconnect, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts,
@@ -338,6 +346,7 @@ final class MTTabBarHost: UIViewController {
        onRename: @escaping (UUID) -> Void,
        onClose: @escaping (UUID) -> Void,
        onDelete: ((UUID) -> Void)? = nil,
+       onReconnect: ((UUID) -> Void)? = nil,
        onSettings: @escaping () -> Void,
        onCommandBlocks: @escaping () -> Void,
        onShieldNow: @escaping () -> Void,
@@ -350,7 +359,8 @@ final class MTTabBarHost: UIViewController {
     super.init(nibName: nil, bundle: nil)
     let hosting = UIHostingController(
       rootView: ChromeView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
-                           onRename: onRename, onClose: onClose, onDelete: onDelete, onSettings: onSettings,
+                           onRename: onRename, onClose: onClose, onDelete: onDelete,
+                           onReconnect: onReconnect, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts,

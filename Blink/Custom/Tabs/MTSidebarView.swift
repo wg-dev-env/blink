@@ -34,6 +34,8 @@ struct MTSidebarView: View {
   let onClose: (UUID) -> Void
   /// サーバーの tmux ごと終了して削除する（破壊的）。未指定なら項目を出さない
   var onDelete: ((UUID) -> Void)? = nil
+  /// 同じ接続先・同じ tmux セッションへつなぎ直す。未指定なら項目を出さない
+  var onReconnect: ((UUID) -> Void)? = nil
   let onSettings: () -> Void
   let onCommandBlocks: () -> Void
   let onShieldNow: () -> Void
@@ -147,6 +149,9 @@ struct MTSidebarView: View {
     .listRowBackground(isActive ? theme.okBg.color : Color.clear)
     .contextMenu {
       Button("名前を変更") { onRename(item.key) }
+      if let onReconnect {
+        Button("つなぎ直す") { onReconnect(item.key) }
+      }
       Button("隠す") { sessionsStore.hide(item.key) }
       // 「閉じる」は tmux を残す軽い操作。本当に消すのは「削除」（タブ・一覧と統一）。
       Button("閉じる（サーバーに残す）") { onClose(item.key) }
