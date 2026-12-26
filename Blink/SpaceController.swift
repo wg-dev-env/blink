@@ -893,6 +893,7 @@ Please go to your subscriptions and cancel one of them!
       onRename: { [weak self] key in self?._mtRenameSession(key) },
       onClose: { [weak self] key in self?._mtCloseSession(key) },
       onDelete: { [weak self] key in self?._mtDeleteSessionWithConfirm(key) },
+      onReconnect: { [weak self] key in self?._mtReconnectTab(key) },
       onSettings: { [weak self] in self?._mtShowSettings() },
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
@@ -1192,7 +1193,9 @@ Please go to your subscriptions and cancel one of them!
       guard let model = _mtTabBar?.model else { return }
       let host = UIHostingController(rootView: MTSessionEndView(
         onReconnect: { [weak self] command in
-          self?._newShellAction(command: command, animated: false)
+          // 終わったタブを残さず、つなぎ直したタブに置き換える
+          guard let self, let key = self._currentKey else { return }
+          self._mtReconnectTab(key, command: command)
         },
         onNewConnection: { [weak self] in self?._mtShowConnectSheet() },
         onCloseTab: { [weak self] in self?._closeCurrentSpace() },
@@ -1396,6 +1399,7 @@ Please go to your subscriptions and cancel one of them!
       onRename: { [weak self] key in self?._mtRenameSession(key) },
       onClose: { [weak self] key in self?._mtCloseSession(key) },
       onDelete: { [weak self] key in self?._mtDeleteSessionWithConfirm(key) },
+      onReconnect: { [weak self] key in self?._mtReconnectTab(key) },
       onSettings: { [weak self] in self?._mtShowSettings() },
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
@@ -1508,6 +1512,47 @@ Please go to your subscriptions and cancel one of them!
     if let currentKey = _currentKey,
        let current: TermController = SessionRegistry.shared.sessionFromIndexWith(key: currentKey) {
       _presentViewport(current, direction: .forward, animated: false)
+    }
+    _mtTabBarUpdate()
+  }
+
+  /// タブをつなぎ直す（タブ長押し「つなぎ直す」・終了案内「もう一度つなぐ」）。
+  ///
+  /// 同じ接続コマンドで新しいタブを作り、古いタブを閉じる。コマンドには tmux 名が
+  /// 入っている（`tmux new -A -s <名前>`）ので、同じ tmux セッションの続きに戻る。
+  ///
+  /// 固まったタブから抜ける手段。サーバー側の mosh-server が消えた Mosh は、待っても
+  /// 戻らないのに画面は残る。以前は閉じて、ホストを選び直すしかなかった。
+  /// 終了案内の「もう一度つなぐ」も以前は新しいタブを足すだけで、終わったタブが
+  /// ローカルシェルのまま隣に残っていた。
+  ///
+  /// 古いタブの中でつなぎ直さず作り直すのは、動いている Mosh を外から確実に止めて
+  /// 同じセッションで再実行する口が無いため。タブを終了させれば確実に止まる。
+  ///
+  /// - Parameter command: 使う接続コマンド。省略すると接続時に残したもの（MTHostContext）
+  private func _mtReconnectTab(_ key: UUID, command: String? = nil) {
+    guard _viewportsKeys.contains(key) else { return }
+    let command = command ?? MTHostContext.shared.connectCommand(for: key) ?? ""
+    guard !command.isEmpty else {
+      _mtToast("このタブには接続の記録がないため、つなぎ直せません")
+      return
+    }
+    // 閉じると消えるものを先に取り出す
+    let alias = MTHostContext.shared.alias(for: key)
+    let title = MTSessionsStore.shared.title(for: key)
+    let wasHidden = _mtIsHidden(key)
+
+    // 先に新しいタブを作って表示する（作った時点で `_currentKey` が新しいタブになる）。
+    // 古いタブは表示中でなくなるので、ページを動かさずに閉じられる
+    let before = Set(_viewportsKeys)
+    _newShellAction(command: command, animated: false, alias: alias)
+    guard let newKey = _viewportsKeys.first(where: { !before.contains($0) }) else { return }
+    if let title {
+      MTSessionsStore.shared.setTitle(title, for: newKey)
+    }
+    _mtCloseSession(key)
+    if wasHidden {
+      MTSessionsStore.shared.hide(newKey)
     }
     _mtTabBarUpdate()
   }
