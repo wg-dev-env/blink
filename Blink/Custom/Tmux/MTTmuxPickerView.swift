@@ -321,6 +321,10 @@ struct MTTmuxPickerView: View {
       if !selecting { selecting = true }
       selected.insert(session.name)
     }
+    // 行全体を 1 つのボタンとして読ませる（VoiceOver で「押せる」と分かるように）
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(canOpen ? .isButton : [])
+    .accessibilityAddTraits(selecting && isChecked ? .isSelected : [])
   }
 
   /// 行の 2 行目：ウィンドウ数・最後に動いた時刻・ほかの端末がつないでいるか

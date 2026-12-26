@@ -118,6 +118,8 @@ struct MTTabBarView: View {
             .foregroundColor(theme.sub.color)
             .frame(width: 44, height: 36)
             .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+            // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+            .contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("サイドバーの表示切り替え"))
@@ -130,6 +132,8 @@ struct MTTabBarView: View {
           .foregroundColor(theme.sub.color)
           .frame(width: 44, height: 36)
           .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+          // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+          .contentShape(Rectangle().inset(by: -4))
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text("セッション一覧。\(model.items.count) 件"))
@@ -185,6 +189,8 @@ struct MTTabBarView: View {
             .foregroundColor(theme.sub.color)
             .frame(width: 44, height: 36)
             .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+            // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+            .contentShape(Rectangle().inset(by: -4))
         }
         .accessibilityLabel(Text("メニュー（設定・ファイル・タブを閉じるなど）"))
       }
@@ -196,6 +202,8 @@ struct MTTabBarView: View {
           .foregroundColor(theme.sub.color)
           .frame(width: 44, height: 36)
           .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+          // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+          .contentShape(Rectangle().inset(by: -4))
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text("新規セッション"))

@@ -178,7 +178,7 @@ struct MTSidebarView: View {
           .foregroundColor(theme.sub.color)
           .lineLimit(1)
         Text(host.display)
-          .font(MTFont.mono(10))
+          .font(MTFont.mono(11))
           .foregroundColor(theme.muted.color)
           .lineLimit(1)
       }
