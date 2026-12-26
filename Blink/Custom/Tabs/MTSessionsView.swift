@@ -149,7 +149,7 @@ struct MTSessionsView: View {
                 Button("隠す") {
                   sessionsStore.hide(item.key)
                 }
-                Button("削除", role: .destructive) {
+                Button("削除（サーバーからも消す）", role: .destructive) {
                   pendingDelete = item
                 }
               }

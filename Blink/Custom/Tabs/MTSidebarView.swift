@@ -71,7 +71,7 @@ struct MTSidebarView: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(Text("メニュー（設定・ファイル・切断など）"))
+        .accessibilityLabel(Text("メニュー（設定・ファイル・タブを閉じるなど）"))
       }
       .padding(.horizontal, 12)
       .padding(.top, 6)
@@ -149,9 +149,9 @@ struct MTSidebarView: View {
       Button("名前を変更") { onRename(item.key) }
       Button("隠す") { sessionsStore.hide(item.key) }
       // 「閉じる」は tmux を残す軽い操作。本当に消すのは「削除」（タブ・一覧と統一）。
-      Button("閉じる") { onClose(item.key) }
+      Button("閉じる（サーバーに残す）") { onClose(item.key) }
       if let onDelete {
-        Button("削除", role: .destructive) { onDelete(item.key) }
+        Button("削除（サーバーからも消す）", role: .destructive) { onDelete(item.key) }
       }
     }
     .accessibilityElement(children: .ignore)
