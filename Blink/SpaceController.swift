@@ -1792,9 +1792,11 @@ Please go to your subscriptions and cancel one of them!
       if let custom = MTSessionsStore.shared.title(for: key) {
         return MTTabItem(key: key, title: custom, index: number)
       }
-      // 次点は接続先のホスト名（ローカルシェルは shell）
+      // 次点は接続先のホスト名。tmux セッションにつないでいれば、その名前も添える
+      // （同じホストへ複数つなぐと、ホスト名だけでは全部同じ名前になって見分けられない）
       if let alias = MTHostContext.shared.alias(for: key) {
-        return MTTabItem(key: key, title: alias, index: number)
+        let title = MTTmuxSession.shared.name(for: key).map { "\(alias) · \($0)" } ?? alias
+        return MTTabItem(key: key, title: title, index: number)
       }
       // SessionRegistry の subscript は「無ければ TermController を新規生成して登録する」。
       // タブバー更新は HUD 表示のたびに全キーを回るため、subscript を使うと毎回すべての
