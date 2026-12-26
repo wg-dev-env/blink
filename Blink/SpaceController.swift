@@ -534,6 +534,10 @@ Please go to your subscriptions and cancel one of them!
     }
     if let tmuxName {
       MTTmuxSession.shared.store(tmuxName, for: term.meta.key)
+      // このホストの「最後に使ったセッション」。次にホストをタップしたらここへ戻る
+      if let alias {
+        MTTmuxSession.shared.noteLastName(tmuxName, forAlias: alias)
+      }
     }
 
     guard display else {
@@ -1387,6 +1391,7 @@ Please go to your subscriptions and cancel one of them!
       onConnect: { [weak self] alias, kind in
         self?._mtConnect(alias: alias, kind: kind)
       },
+      onPickSession: { [weak self] alias in self?._mtPickTmuxSession(alias: alias) },
       onNewConnection: { [weak self] in self?._mtShowConnectSheet() },
       onRename: { [weak self] key in self?._mtRenameSession(key) },
       onClose: { [weak self] key in self?._mtCloseSession(key) },
@@ -1591,6 +1596,11 @@ Please go to your subscriptions and cancel one of them!
           self?.dismiss(animated: true) {
             self?._mtShowSFTP(alias: alias)
           }
+        },
+        onPickSession: { [weak self] alias in
+          self?.dismiss(animated: true) {
+            self?._mtPickTmuxSession(alias: alias)
+          }
         }
       )
     }
@@ -1603,24 +1613,43 @@ Please go to your subscriptions and cancel one of them!
     _mtPresentSheet(navController)
   }
 
-  /// 接続の共通入口（接続シート・サイドバー）。S17: tmux 自動アタッチ ON の mosh ホストで
-  /// ピッカー設定が有効なら、先にサーバーの tmux セッションピッカーを出す。それ以外は即接続。
+  /// 接続の共通入口（接続シート・サイドバー）。
+  ///
+  /// tmux 自動アタッチ ON の mosh ホストは、**最後に使った tmux セッションへ直行する**
+  /// （覚えが無ければホスト設定の名前）。そのセッションをこのウィンドウのタブで開いて
+  /// いれば、そのタブへ切り替える。いちばん多い操作（さっきの続きに戻る）をワンタップに
+  /// するためで、以前は毎回サーバーの一覧（取得に最長 8 秒）を挟んでいた。
+  /// 一覧から選びたいときはホストの長押し「セッションを選ぶ…」か、設定「接続時に
+  /// セッションを選ぶ」を ON にする。
   private func _mtConnect(alias: String, kind: MTConnectKind) {
-    let pickerOn = (UserDefaults.standard.object(forKey: "MTTmuxPickerEnabled") as? Bool) ?? true
-    let tmuxOn = BKHosts.withHost(alias)?.tmuxAutoAttach?.boolValue == true
+    let pickerOn = (UserDefaults.standard.object(forKey: "MTTmuxPickerEnabled") as? Bool) ?? false
+    let host = BKHosts.withHost(alias)
     var isMosh = false
     if case .mosh = kind { isMosh = true }
-    if pickerOn, isMosh, tmuxOn {
-      _mtShowTmuxPicker(alias: alias, kind: kind)
-    } else {
+    guard isMosh, let host, host.tmuxAutoAttach?.boolValue == true else {
       _newShellAction(command: "\(kind.command) \(alias)", animated: true)
+      return
     }
+    if pickerOn {
+      _mtShowTmuxPicker(alias: alias, kind: kind)
+      return
+    }
+    let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
+    let name = MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base)
+    _mtOpenTmuxSessions(alias: alias, kind: kind, names: [name])
+  }
+
+  /// ホストの長押し「セッションを選ぶ…」。設定に関わらず一覧を出す
+  private func _mtPickTmuxSession(alias: String) {
+    _mtShowTmuxPicker(alias: alias, kind: .mosh)
   }
 
   /// tmux セッションピッカー（S17）を出す。選択後に接続する。
   private func _mtShowTmuxPicker(alias: String, kind: MTConnectKind) {
+    let base = TmuxAutoAttach.sanitizedSessionName(BKHosts.withHost(alias)?.tmuxSessionName)
     let view = MTTmuxPickerView(
       alias: alias,
+      baseName: base,
       // シートの dismiss アニメーションと接続側の setViewControllers（ページ切替）が
       // 重なると、新規タブが前面に出ないことがある。一覧シート（MTSessionsView）と同じく、
       // 閉じ終わってから接続する。待ち時間は決め打ちせず dismiss の completion で続ける。
@@ -1629,9 +1658,9 @@ Please go to your subscriptions and cancel one of them!
           self?._mtOpenTmuxSessions(alias: alias, kind: kind, names: names)
         }
       },
-      onNew: { [weak self] in
+      onNew: { [weak self] name in
         self?.dismiss(animated: true) {
-          self?._newShellAction(command: "\(kind.command) \(alias)", animated: true)
+          self?._mtOpenTmuxSessions(alias: alias, kind: kind, names: [name])
         }
       },
       onWillKill: { [weak self] name in
@@ -1703,6 +1732,7 @@ Please go to your subscriptions and cancel one of them!
       let hidden = MTSessionsStore.shared.hiddenKeys
       if let existing = _mtTabs(alias: alias, tmuxName: name).first(where: { !hidden.contains($0) }) {
         target = existing
+        MTTmuxSession.shared.noteLastName(name, forAlias: alias)
         continue
       }
       let before = Set(_viewportsKeys)
@@ -2199,10 +2229,10 @@ extension SpaceController {
       // 呼び出し側が渡してきた alias を優先する（Handoff の復元コマンドのように、
       // parseAlias が読み取れない形だと nil で潰れてしまうため）。
       boundAlias = alias ?? MTHostContext.parseAlias(fromCommand: command)
-      // MoshTerm: 複数接続は別セッションにする（要件4）。bare な mosh 接続で tmux 自動
-      // アタッチが有効なら、同じホストの生存セッションと衝突しないユニークな tmux 名を
-      // 埋め込む。既に `--`（明示コマンド）があるものや再接続/Handoff の復元コマンドは触らない。
-      let augmented = _mtAugmentWithUniqueTmux(command: command, alias: boundAlias)
+      // MoshTerm: bare な mosh 接続で tmux 自動アタッチが有効なら、戻り先の tmux 名を
+      // 埋め込む（最後に使ったセッション、無ければホスト設定の名前）。既に `--`
+      // （明示コマンド）があるものは触らない。
+      let augmented = _mtAugmentWithTmux(command: command, alias: boundAlias)
       params.initialCommand = augmented.command
       tmuxName = augmented.tmuxName
       connectCommand = augmented.command
@@ -2213,16 +2243,20 @@ extension SpaceController {
                     connectCommand: connectCommand)
   }
 
-  /// bare な `mosh <alias>` を、ユニークな tmux セッション名つきコマンドに変換する。
+  /// bare な `mosh <alias>` を、tmux セッション名つきコマンドに変換する。
   /// 対象外（ローカル・SSH・既に `--` 付き・tmux 自動アタッチ無効）はそのまま返す。
-  /// 割り当てた（または読み取った）名前は `tmuxName` で返し、`_createTerminal` が
+  /// 決めた（または読み取った）名前は `tmuxName` で返し、`_createTerminal` が
   /// セッションに記録する。
-  private func _mtAugmentWithUniqueTmux(command: String, alias: String?)
+  ///
+  /// 名前は「このホストで最後に使ったセッション」、無ければホスト設定の名前。
+  /// `tmux new -A -s` なので、あれば戻り、無ければ作る。以前はここで使い回さない連番
+  /// （main-1, main-2 …）を振っていたが、サーバーに溜まり続けるのでやめた。
+  private func _mtAugmentWithTmux(command: String, alias: String?)
     -> (command: String, tmuxName: String?)
   {
     let words = command.split(separator: " ").map(String.init)
-    // S17: ピッカーで `-- tmux new -A -s <name>` が既に焼き込まれている場合は、その名前を
-    // 記録してそのまま通す（複数接続や再接続との整合のため MTTmuxSession に残す）。
+    // ピッカーなどで `-- tmux new -A -s <name>` が既に焼き込まれている場合は、その名前を
+    // 記録してそのまま通す。
     // `-s` は `--` より後ろだけを見る。前を見ると、mosh / ssh 自身のオプション（`-s` を
     // 取る形）の引数を tmux 名と取り違える。
     if let sepIdx = words.firstIndex(of: "--") {
@@ -2241,7 +2275,7 @@ extension SpaceController {
       return (command, nil)
     }
     let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
-    let name = MTTmuxSession.shared.assignName(forAlias: alias, base: base)
+    let name = MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base)
     return ("\(command) -- tmux new -A -s \(name)", name)
   }
 

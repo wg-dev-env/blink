@@ -35,10 +35,12 @@ import SwiftUI
 @MainActor
 struct MTTmuxPickerView: View {
   let alias: String
+  /// ホスト設定の tmux セッション名（既定 main）。新しく作る名前の候補の元
+  let baseName: String
   /// 既存セッションへアタッチ（複数可）
   let onAttach: ([String]) -> Void
-  /// 新規セッションを作成
-  let onNew: () -> Void
+  /// 新規セッションを、この名前で作成（同じ名前があればそこへつなぐ）
+  let onNew: (String) -> Void
   /// サーバーの tmux セッションを kill する**直前**に、その名前を通知する。
   /// 呼び出し側は、同名を焼き込んだ開きっぱなしのローカルタブ（Mosh/SSH）を先に
   /// 終了させ、`tmux new -A -s` による再接続・作り直しの主体を消しておく。
@@ -70,6 +72,10 @@ struct MTTmuxPickerView: View {
   @State private var loadError: String? = nil
   /// 取得失敗がホスト鍵の不一致によるものだったか（「鍵を忘れて再試行」導線の表示判定）
   @State private var hostKeyMismatch = false
+  /// 新しいセッションの名前を聞いているか
+  @State private var namingNew = false
+  @State private var newName = ""
+  @State private var nameError = false
 
   private var theme: MTTheme { themeStore.currentTheme }
 
@@ -78,7 +84,10 @@ struct MTTmuxPickerView: View {
       List {
         Section {
           Button {
-            onNew()   // 閉じるのは SpaceController 側
+            // 名前を付けて作る。候補はサーバーに無い最小の名前（main → main-2 …）
+            newName = MTTmuxSession.suggestNewName(
+              base: baseName, existing: Set(sessions.map(\.name)))
+            namingNew = true
           } label: {
             Label("新しいセッションを作成", systemImage: "plus.circle")
           }
@@ -194,6 +203,28 @@ struct MTTmuxPickerView: View {
       } else {
         Text("選択した \(names.count) 件をサーバーの tmux セッションごと終了します。元に戻せません。")
       }
+    }
+    .alert("新しいセッション", isPresented: $namingNew) {
+      TextField("名前", text: $newName)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled(true)
+      Button("作成") {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        // 接続コマンドに埋め込めない名前は作らない（別の名前へ置き換えない）
+        guard TmuxAutoAttach.isSafeSessionName(name) else {
+          nameError = true
+          return
+        }
+        onNew(name)   // 閉じるのは SpaceController 側
+      }
+      Button("キャンセル", role: .cancel) {}
+    } message: {
+      Text("名前は英数字と _ - が使えます。同じ名前のセッションがあれば、そこへつなぎます。")
+    }
+    .alert("この名前は使えません", isPresented: $nameError) {
+      Button("OK", role: .cancel) { namingNew = true }
+    } message: {
+      Text("英数字と _ - だけで付けてください。")
     }
     .alert("削除に失敗", isPresented: Binding(
       get: { killError != nil },
