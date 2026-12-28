@@ -90,6 +90,15 @@ final class MTTmuxSession: ObservableObject {
     UserDefaults.standard.set(stored, forKey: Self.lastNamesKey)
   }
 
+  /// サーバーから消したセッションを、行き先として覚えたままにしない。
+  /// 覚えている名前が `name` のときだけ消す（別のセッションを覚えていれば残す）
+  func forgetLastName(_ name: String, forAlias alias: String) {
+    var stored = UserDefaults.standard.dictionary(forKey: Self.lastNamesKey) as? [String: String] ?? [:]
+    guard stored[alias] == name else { return }
+    stored.removeValue(forKey: alias)
+    UserDefaults.standard.set(stored, forKey: Self.lastNamesKey)
+  }
+
   /// ホストをタップしたときの行き先。最後に使った名前、無ければホスト設定の名前（`base`）。
   /// 覚えている名前が接続コマンドに埋め込めない形なら `base` に戻す
   func nameToReturn(forAlias alias: String, base: String) -> String {

@@ -274,7 +274,7 @@ struct MTTmuxPickerView: View {
     if sessions.isEmpty { selecting = false }
   }
 
-  /// 開けるセッション。名前に英数と _ - . 以外を含むものは、接続コマンドに埋め込めない
+  /// 開けるセッション。名前に英数と _ - 以外を含むものは、接続コマンドに埋め込めない
   /// ので開けない（削除はできる）
   private var openable: [MTTmuxSessionInfo] {
     sessions.filter { TmuxAutoAttach.isSafeSessionName($0.name) }
