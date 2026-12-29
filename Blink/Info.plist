@@ -114,7 +114,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>facecam コマンドを実行したときに、前面カメラの映像を画面上の小さな窓に表示するために使います。映像は保存せず、端末の外へも送りません。</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>自動ロックの解除、隠したセッションを開くとき、伏せた画面を戻すときに、本人確認のために Face ID を使います。</string>
+	<string>自動ロックの解除と、伏せた画面を戻すときに、本人確認のために Face ID を使います。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>同じネットワーク内のサーバーや機器（自宅や職場のコンピューターなど）へ SSH・Mosh で接続するために使います。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -330,23 +330,16 @@ class SpaceController: UIViewController {
 
     _setupMTTabBar()
 
-    // 起動時に表へ出すタブは、隠していないものから選ぶ。隠したセッションを見ている
-    // 最中にアプリが終わると、復元された _currentKey が隠したセッションを指しており、
-    // そのまま開くと Face ID を通さずに表示してしまう
+    // 復元した _currentKey がタブ一覧に無いことがある（保存と復元の食い違い）。
+    // そのまま進むと子 VC が入らず、空白のまま切替もできない画面になるので、
+    // 先頭のタブへ倒す
     let restoredKey = _currentKey.flatMap {
-      _viewportsKeys.contains($0) && !_mtIsHidden($0) ? $0 : nil
-    } ?? _viewportsKeys.first { !_mtIsHidden($0) }
+      _viewportsKeys.contains($0) ? $0 : nil
+    } ?? _viewportsKeys.first
 
     if _viewportsKeys.isEmpty {
       _newShellAction(animated: false)
-    } else if restoredKey == nil {
-      // 残っているのが全部隠したセッション。どれも出さず、新しいシェルを開く
-      _currentKey = nil
-      _newShellAction(animated: false)
     } else if let key = restoredKey {
-      // 復元した _currentKey がタブ一覧に無いことがある（保存と復元の食い違い）。
-      // そのまま進むと子 VC が入らず、空白のまま切替もできない画面になるので、
-      // 見えている先頭のタブへ倒す（上の restoredKey の選び方）
       _currentKey = key
       let term: TermController = SessionRegistry.shared[key]
       term.delegate = self
@@ -561,23 +554,6 @@ Please go to your subscriptions and cancel one of them!
     }
   }
   
-  /// 「隠す」にしているセッションか。隠したセッションへ入れるのは、Face ID を通す
-  /// セッション一覧からだけ。スワイプ・⌘数字・次/前のタブ・タブを閉じたあとの繰り上げ・
-  /// 起動時の復元では表に出さない
-  private func _mtIsHidden(_ key: UUID) -> Bool {
-    MTSessionsStore.shared.hiddenKeys.contains(key)
-  }
-
-  /// `idx` から `step`（±1）の向きへ進んで、最初に見つかる「隠していない」タブの位置。
-  /// `idx` 自身も候補に含める。無ければ nil
-  private func _mtVisibleIndex(from idx: Int, step: Int) -> Int? {
-    var i = idx
-    while _viewportsKeys.indices.contains(i) {
-      if !_mtIsHidden(_viewportsKeys[i]) { return i }
-      i += step
-    }
-    return nil
-  }
 
   /// ページとして今表示しているのがこのタブか
   private func _mtIsShowing(_ term: TermController) -> Bool {
@@ -614,18 +590,13 @@ Please go to your subscriptions and cancel one of them!
     let direction: UIPageViewController.NavigationDirection
     let term: TermController
     
-    // 繰り上げ先は隠していないタブから選ぶ（右隣を優先、無ければ左へ）。隣が隠した
-    // セッションだと、タブを閉じただけで Face ID を通さずに表へ出てしまう
-    if let next = _mtVisibleIndex(from: idx, step: 1) {
+    // 繰り上げ先は右隣を優先、無ければ左（`_viewportsKeys` は空でないので必ずどちらかがある）
+    if _viewportsKeys.indices.contains(idx) {
       direction = .forward
-      term = SessionRegistry.shared[_viewportsKeys[next]]
-    } else if let prev = _mtVisibleIndex(from: idx - 1, step: -1) {
-      direction = .reverse
-      term = SessionRegistry.shared[_viewportsKeys[prev]]
+      term = SessionRegistry.shared[_viewportsKeys[idx]]
     } else {
-      // 残りが全部隠したセッション。どれも出さず、新しいシェルを開く
-      _newShellAction(animated: false)
-      return
+      direction = .reverse
+      term = SessionRegistry.shared[_viewportsKeys[_viewportsKeys.count - 1]]
     }
     // subscript は実体が無ければ生成する。生成されたばかりの TermController は
     // delegate が空で、exit（terminalHangup）もリサイズもこちらに届かない
@@ -797,7 +768,6 @@ Please go to your subscriptions and cancel one of them!
   private var _mtScrubHost: UIViewController? = nil
   private var _mtScrubCancellable: AnyCancellable? = nil
   private var _mtStateCancellable: AnyCancellable? = nil
-  private var _mtHiddenCancellable: AnyCancellable? = nil
   private var _mtSnapshotTimer: Timer? = nil
   private var _mtShieldTimer: Timer? = nil
   private var _mtShieldCancellable: AnyCancellable? = nil
@@ -1026,42 +996,6 @@ Please go to your subscriptions and cancel one of them!
         self._mtTakeSnapshot(reason: reason)
       }
 
-    // 「隠す」で表示中のタブが隠れたら、見えている別のタブへ移る。
-    // 隠したタブはタブバーにもサイドバーにも出なくなるのに、画面にはそのまま残り、
-    // _currentKey も隠したセッションを指し続ける（閉じることも名前を変えることも
-    // できない状態になる）。隠す操作はタブバー・サイドバー・セッション一覧の
-    // 3 か所がストアを直接触るため、呼び出し側ごとに面倒を見るのではなくここで受ける。
-    _mtHiddenCancellable = MTSessionsStore.shared.$hiddenKeys
-      .removeDuplicates()
-      .sink { [weak self] hidden in
-        guard let self, let key = self._currentKey else { return }
-        guard hidden.contains(key) else {
-          // 表示中でないタブを隠した・再表示した。UIPageViewController は前後のページを
-          // 控えているので、隣を隠しても控えが残っていればスワイプで入れてしまう。
-          // 表示中のタブを入れ直して控えを作り直す（見た目は変わらない）
-          DispatchQueue.main.async { [weak self] in
-            guard let self, let key = self._currentKey,
-                  let current: TermController = SessionRegistry.shared.sessionFromIndexWith(key: key)
-            else { return }
-            self._presentViewport(current, direction: .forward, animated: false)
-          }
-          return
-        }
-        // @Published の発行中にストアを触り返さないよう、次のターンに回す
-        DispatchQueue.main.async { [weak self] in
-          guard let self, let key = self._currentKey,
-                MTSessionsStore.shared.hiddenKeys.contains(key) else { return }
-          guard let next = self._viewportsKeys.first(where: {
-            $0 != key && !MTSessionsStore.shared.hiddenKeys.contains($0)
-          }) else {
-            // 移る先が無い＝全部隠れる。操作できる画面が無くなるので隠さない
-            MTSessionsStore.shared.unhide(key)
-            self._mtToast("最後の 1 つは隠せません")
-            return
-          }
-          self._moveToShell(key: next)
-        }
-      }
   }
 
   /// Handoff で渡されたセッションを開く（07 #07）
@@ -1544,7 +1478,6 @@ Please go to your subscriptions and cancel one of them!
     // 閉じると消えるものを先に取り出す
     let alias = MTHostContext.shared.alias(for: key)
     let title = MTSessionsStore.shared.title(for: key)
-    let wasHidden = _mtIsHidden(key)
 
     // 先に新しいタブを作って表示する（作った時点で `_currentKey` が新しいタブになる）。
     // 古いタブは表示中でなくなるので、ページを動かさずに閉じられる
@@ -1555,9 +1488,6 @@ Please go to your subscriptions and cancel one of them!
       MTSessionsStore.shared.setTitle(title, for: newKey)
     }
     _mtCloseSession(key)
-    if wasHidden {
-      MTSessionsStore.shared.hide(newKey)
-    }
     _mtTabBarUpdate()
   }
 
@@ -1617,14 +1547,6 @@ Please go to your subscriptions and cancel one of them!
       self?._mtDeleteSession(key)
     })
     present(alert, animated: true)
-  }
-
-  /// 現在のセッションを非表示にする（⌘⇧H）。
-  /// 見えている別のセッションへ移る処理は `_mtHiddenCancellable` が受け持つ
-  /// （タブ長押し・サイドバー・セッション一覧からの「隠す」と動きを揃えるため）。
-  private func _mtHideCurrentSession() {
-    guard let key = _currentKey else { return }
-    MTSessionsStore.shared.hide(key)
   }
 
   /// 接続先を選ぶシート（06 §5.1・§6.3）。ホストを選んで Mosh/SSH 接続、
@@ -1716,7 +1638,7 @@ Please go to your subscriptions and cancel one of them!
       alias: alias,
       baseName: base,
       openNames: Set(_viewportsKeys.compactMap { key in
-        MTHostContext.shared.alias(for: key) == alias && !_mtIsHidden(key)
+        MTHostContext.shared.alias(for: key) == alias
           ? MTTmuxSession.shared.name(for: key) : nil
       }),
       // シートの dismiss アニメーションと接続側の setViewControllers（ページ切替）が
@@ -1801,9 +1723,7 @@ Please go to your subscriptions and cancel one of them!
     // 新しくつながず、開いているタブを使ったか（最後に扱った名前について）
     var reusedExisting = false
     for name in safe {
-      // 「隠す」にしているタブは対象にしない（Face ID を通さずに表へ出さない）
-      let hidden = MTSessionsStore.shared.hiddenKeys
-      if let existing = _mtTabs(alias: alias, tmuxName: name).first(where: { !hidden.contains($0) }) {
+      if let existing = _mtTabs(alias: alias, tmuxName: name).first {
         // いま見ているタブのホストをもう一度選んだ＝そのタブが役に立っていない。
         // 接続の途中で固まったタブや、サーバー側の mosh-server が消えた Mosh のタブは、
         // 本当の exit が届かないので紐付けが残る。切り替えるだけにすると、何度タップしても
@@ -2240,11 +2160,9 @@ extension SpaceController: UIPageViewControllerDataSource {
       return nil
     }
     let key = ctrl.meta.key
-    // 隠したセッションは飛ばして、その先の見えているタブを隣として返す。
-    // 以前は隣が隠したセッションでもそのまま返していたため、スワイプで入れた
     guard
-      let start = _viewportsKeys.firstIndex(of: key)?.advanced(by: advancedBy),
-      let idx = _mtVisibleIndex(from: start, step: advancedBy < 0 ? -1 : 1)
+      let idx = _viewportsKeys.firstIndex(of: key)?.advanced(by: advancedBy),
+      _viewportsKeys.indices.contains(idx)
     else {
       return nil
     }
@@ -2395,7 +2313,7 @@ extension SpaceController {
     case .zoomReset: currentTerm()?.termView.resetFontSize()
     case .hideKeyboard: KBTracker.shared.input?.resignFirstResponder()
     case .sidebarToggle: _mtToggleSidebar()
-    case .sessionHide: _mtHideCurrentSession()
+    case .sessionHide: break   // 「隠す」は取り下げた。古いキー設定に残っていても何もしない
     // MoshTerm（MT 移植のショートカット）
     case .connectSheetShow: _mtShowConnectSheet()
     case .tmuxPickerShow:
@@ -2838,16 +2756,12 @@ extension SpaceController {
     }
 
     let key = _viewportsKeys[idx]
-    // ⌘数字で隠したセッションの番号を押しても入れない
-    guard !_mtIsHidden(key) else { return }
-    
     _moveToShell(key: key, animated: animated)
   }
   
   private func _moveToLastShell(animated: Bool = true) {
-    // 見えているタブのうち最後のもの
-    guard let idx = _mtVisibleIndex(from: _viewportsKeys.count - 1, step: -1) else { return }
-    _moveToShell(idx: idx)
+    guard !_viewportsKeys.isEmpty else { return }
+    _moveToShell(idx: _viewportsKeys.count - 1)
   }
   
   @objc func moveToShell(key: String?) {
@@ -3036,11 +2950,9 @@ extension SpaceController {
   }
   
   private func _advanceShell(by: Int, animated: Bool = true) {
-    // 隠したセッションは飛ばす
     guard
       let currentKey = _currentKey,
-      let start = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by),
-      let idx = _mtVisibleIndex(from: start, step: by < 0 ? -1 : 1)
+      let idx = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by)
     else {
       return
     }
@@ -3056,16 +2968,13 @@ extension SpaceController {
       return
     }
     
-    // 隠したセッションは飛ばす。端まで行ったら反対の端から探し直す
-    let step = by < 0 ? -1 : 1
-    if let start = _viewportsKeys.firstIndex(of: currentKey)?.advanced(by: by),
-       let idx = _mtVisibleIndex(from: start, step: step) {
-      _moveToShell(idx: idx, animated: animated)
-      return
-    }
-    
-    if let idx = _mtVisibleIndex(from: by > 0 ? 0 : _viewportsKeys.count - 1, step: step) {
-      _moveToShell(idx: idx, animated: animated)
+    // 端まで行ったら反対の端へ回る
+    guard let current = _viewportsKeys.firstIndex(of: currentKey) else { return }
+    let next = current + by
+    if _viewportsKeys.indices.contains(next) {
+      _moveToShell(idx: next, animated: animated)
+    } else {
+      _moveToShell(idx: by > 0 ? 0 : _viewportsKeys.count - 1, animated: animated)
     }
   }
   

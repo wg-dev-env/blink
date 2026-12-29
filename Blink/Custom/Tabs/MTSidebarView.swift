@@ -85,7 +85,7 @@ struct MTSidebarView: View {
 
       List {
         Section {
-          ForEach(model.items.filter { !sessionsStore.hiddenKeys.contains($0.key) }) { item in
+          ForEach(model.items) { item in
             sessionRow(item)
           }
         } header: {
@@ -157,7 +157,6 @@ struct MTSidebarView: View {
       if let onReconnect {
         Button("つなぎ直す") { onReconnect(item.key) }
       }
-      Button("隠す") { sessionsStore.hide(item.key) }
       // 「閉じる」は tmux を残す軽い操作。本当に消すのは「削除」（タブ・一覧と統一）。
       Button("閉じる（サーバーに残す）") { onClose(item.key) }
       if let onDelete {
