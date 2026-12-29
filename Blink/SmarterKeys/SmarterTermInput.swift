@@ -319,6 +319,18 @@ import Combine
 extension SmarterTermInput {
   
   override func onOut(_ data: String) {
+    _mtOut(data, throughKana: true)
+  }
+
+  /// キー列の「決まった文字列を送るキー」（Shift+Tab・tmux prefix）の入口。
+  /// かな変換を通さず端末へ送る（設計書 17 §3.7）。通すと、tmux prefix の Ctrl+Space（NUL）は
+  /// かなの切り替えに、候補を選んでいる間の Shift+Tab は「前の候補」に化けて端末へ届かない。
+  /// 安全機能（圏外ドラフト・危険コマンド）は打鍵と同じく通る
+  func mtDirectOut(_ data: String) {
+    _mtOut(data, throughKana: false)
+  }
+
+  private func _mtOut(_ data: String, throughKana: Bool) {
     defer {
       kbView.turnOffUntracked()
     }
@@ -339,10 +351,12 @@ extension SmarterTermInput {
     // ON の間はローマ字等を飲み込んで候補バーで変換し、確定文字列だけを端末へ流す。
     // OFF のときは .passthrough が即返り、従来経路と完全に同一。
     var data = data
-    switch MTKanaIME.shared.handle(data) {
-    case .swallow: return
-    case .output(let committed): data = committed
-    case .passthrough: break
+    if throughKana {
+      switch MTKanaIME.shared.handle(data) {
+      case .swallow: return
+      case .output(let committed): data = committed
+      case .passthrough: break
+      }
     }
 
     // MoshTerm: 圏外ドラフト（07 #02）と危険コマンドの長押し確定（07 #04）。
