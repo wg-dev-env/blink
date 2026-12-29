@@ -12,6 +12,7 @@
 
 import XCTest
 import KanaKanjiConverterModuleWithDefaultDictionary
+@testable import Blink
 
 class MTKanaConverterTests: XCTestCase {
 
@@ -112,4 +113,85 @@ class MTKanaConverterTests: XCTestCase {
     XCTAssertLessThan(avgMs, 40, "定常変換が目安 20ms の2倍を超過")
     XCTAssertLessThan(memAfter - memBefore, 120, "メモリ増が目安 60MB の2倍を超過")
   }
+}
+
+/// アプリ内かな漢字変換（MTKanaIME.handle）での英数字の扱い
+class MTKanaIMEAlnumTests: XCTestCase {
+  private let ime = MTKanaIME.shared
+  private var savedEngine: String?
+
+  override func setUp() {
+    super.setUp()
+    savedEngine = UserDefaults.standard.string(forKey: MTKanaIME.engineDefaultsKey)
+    UserDefaults.standard.set(MTKanaIME.Engine.azooKey.rawValue, forKey: MTKanaIME.engineDefaultsKey)
+    ime.deactivate()
+    ime.activate()
+  }
+
+  override func tearDown() {
+    ime.deactivate()
+    UserDefaults.standard.set(savedEngine, forKey: MTKanaIME.engineDefaultsKey)
+    super.tearDown()
+  }
+
+  /// 1 打鍵ずつ handle に入れ、端末へ出る文字列を順に連結して返す
+  @discardableResult
+  private func type(_ keys: [String]) -> String {
+    var out = ""
+    for k in keys {
+      switch ime.handle(k) {
+      case .passthrough: out += k
+      case .swallow: break
+      case .output(let s): out += s
+      }
+    }
+    return out
+  }
+
+  private func chars(_ s: String) -> [String] { s.map(String.init) }
+
+  /// 打った英字そのものが候補の末尾に出て、← 1 回で選んで確定できる
+  func testTypedLettersAreLastCandidate() {
+    type(chars("iphone") + [" "])
+    XCTAssertEqual(ime.candidates.last, "iphone", "候補: \(ime.candidates)")
+    XCTAssertEqual(type(["\u{1B}[D", "\r"]), "iphone")
+  }
+
+  /// 未解決の n を「ん」にしても、打鍵どおりの英字が出る（n が 1 つ増えない）
+  func testTrailingNKeepsTypedText() {
+    type(chars("kanjihenkan") + [" "])
+    XCTAssertEqual(ime.candidates.last, "kanjihenkan", "候補: \(ime.candidates)")
+  }
+
+  /// 編集中の数字・記号は未確定へ入り、端末へ先に出ない（順序が入れ替わらない）
+  func testDigitWhileComposingKeepsOrder() {
+    XCTAssertEqual(type(chars("kore3")), "")
+    XCTAssertEqual(ime.composing, "これ3")
+    XCTAssertEqual(type(["\r"]), "これ3")
+  }
+
+  /// 変換候補に打鍵どおりの英数字（記号込み）が出る
+  func testTypedTextWithDigitsAndSymbols() {
+    type(chars("user@host1") + [" "])
+    XCTAssertEqual(ime.candidates.last, "user@host1", "候補: \(ime.candidates)")
+  }
+
+  /// 1 文字削除のあとは打鍵と一致しないので、英数字の候補は足さない
+  func testNoTypedCandidateAfterBackspace() {
+    type(chars("testo") + ["\u{7F}", " "])
+    XCTAssertFalse(ime.candidates.contains("testo"))
+    XCTAssertFalse(ime.candidates.contains("test"))
+  }
+
+  /// 未確定が無いときの数字と、Ctrl-C は従来どおり端末へ素通し
+  func testPassthroughUnchanged() {
+    XCTAssertEqual(type(["1"]), "1")
+    type(chars("ka"))
+    XCTAssertEqual(ime.handle("\u{03}").isPassthrough, true)
+    XCTAssertEqual(ime.composing, "か")
+  }
+}
+
+private extension MTKanaIME.Decision {
+  var isPassthrough: Bool { if case .passthrough = self { return true } else { return false } }
 }

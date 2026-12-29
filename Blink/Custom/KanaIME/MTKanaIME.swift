@@ -303,6 +303,7 @@ final class MTKanaIME: ObservableObject {
         return .output(text)
       case "\u{7F}":                             // 1 文字削除
         composingText.deleteBackwardFromCursorPosition(count: 1)
+        typedText = nil
         composing = composingText.convertTarget
         if composing.isEmpty { clearComposition() }
         return .swallow
@@ -315,7 +316,14 @@ final class MTKanaIME: ObservableObject {
           return .swallow
         }
         if let symbol = Self.fullWidthSymbols[data] {
-          feedSymbol(symbol)
+          feedSymbol(symbol, typed: data)
+          return .swallow
+        }
+        if Self.isPrintableASCII(data) {
+          // 数字・記号（@ _ : など）は半角のまま未確定文字列へ入れる。
+          // 以前は端末へ素通ししていたため、未確定より先に端末へ出て順序が入れ替わっていた
+          // （実測: kore3 → 端末に「3」が先に出て、「これ」が後から確定される）
+          feedSymbol(data, typed: data)
           return .swallow
         }
         // 制御キー（Ctrl-C 等）・エスケープシーケンス・その他の文字:
@@ -346,7 +354,25 @@ final class MTKanaIME: ObservableObject {
       || (!composing.isEmpty && data == "-")       // ー（編集中のみ）
   }
 
+  /// 空白を除く半角の印字可能文字 1 文字か（! 〜 ~）
+  private static func isPrintableASCII(_ data: String) -> Bool {
+    guard data.count == 1, let scalar = data.unicodeScalars.first else { return false }
+    return (0x21...0x7E).contains(scalar.value)
+  }
+
+  /// 打ったままの英数字（例: iphone）。変換候補の末尾に足す。
+  /// azooKey の候補はかなへ直した後の文字列（いpほね）から作るため、打った英字そのものは
+  /// 候補に出ない（実測: iphone → 「異p骨」…、test → 「手st」…）。
+  /// ComposingText の入力列からは戻せない（未解決の n を「ん」にする処理が n を 1 つ足す）
+  /// ので、打鍵をそのまま控えておく。1 文字削除したら打鍵と一致しなくなるので nil にする
+  private var typedText: String? = ""
+
+  private func noteTyped(_ data: String) {
+    typedText = typedText.map { $0 + data }
+  }
+
   private func feedRomaji(_ data: String) {
+    noteTyped(data)
     // azooKey のローマ字表に "-" は無く、そのまま渡すと未確定文字列にリテラルの "-" が残る
     // （実測: ki-bo-do -> 「き-ぼ-ど」-> 候補「機-簿-度」）。長音符に置き換えて渡す
     if data == "-" {
@@ -361,7 +387,8 @@ final class MTKanaIME: ObservableObject {
   /// 全角記号を未確定文字列へ入れる。
   /// 入れる前に末尾の未解決 "n" を「ん」にする（実測: 解決せずに入れると
   /// 「もうてn。」のままになり変換できない）
-  private func feedSymbol(_ symbol: String) {
+  private func feedSymbol(_ symbol: String, typed: String) {
+    noteTyped(typed)
     resolvePendingN()
     composingText.insertAtCursorPosition(symbol, inputStyle: .direct)
     composing = composingText.convertTarget
@@ -383,6 +410,11 @@ final class MTKanaIME: ObservableObject {
     let result = ensureConverter().requestCandidates(composingText, options: options)
     lastResults = Array(result.mainResults.prefix(Self.maxCandidates))
     candidates = lastResults.map(\.text)
+    // 打ったままの英数字を末尾に足す（← / Shift-Tab の 1 回で選べる）。
+    // lastResults には入れないので、確定しても学習はしない（commitSelectedText の添字判定）
+    if let typed = typedText, !typed.isEmpty, !candidates.contains(typed) {
+      candidates.append(typed)
+    }
     selectedIndex = 0
   }
 
@@ -407,6 +439,7 @@ final class MTKanaIME: ObservableObject {
 
   private func clearComposition() {
     composingText = ComposingText()
+    typedText = ""
     composing = ""
     candidates = []
     lastResults = []
