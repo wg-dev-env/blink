@@ -96,7 +96,7 @@ struct NewKeyView: View {
       
       Section(
         header: Text("INFORMATION"),
-        footer: Text("Blink creates PKCS#8 public and private keys, with AES 256 bit encryption. Use \"ssh-copy-id [name]\" to copy the public key to the server.")
+        footer: Text("This app creates PKCS#8 public and private keys, with AES 256 bit encryption. Use \"ssh-copy-id [name]\" to copy the public key to the server.")
       ) { }
     }
     .listStyle(GroupedListStyle())

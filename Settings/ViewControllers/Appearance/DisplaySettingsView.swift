@@ -37,7 +37,6 @@ struct DisplaySettingsView: View {
   @State private var overscanIndex: Int
   @State private var keyboardStyleIndex: Int
   @State private var keycasts: Bool
-  @State private var alternateAppIcon: Bool
 
   private var hasAppleSilicon: Bool {
     DeviceInfo.shared().hasAppleSilicon
@@ -50,7 +49,6 @@ struct DisplaySettingsView: View {
     _overscanIndex = State(initialValue: Int(BLKDefaults.overscanCompensation().rawValue))
     _keyboardStyleIndex = State(initialValue: Self.keyboardStyleToIndex(BLKDefaults.keyboardStyle()))
     _keycasts = State(initialValue: BLKDefaults.isKeyCastsOn())
-    _alternateAppIcon = State(initialValue: BLKDefaults.isAlternateAppIcon())
   }
 
   var body: some View {
@@ -123,14 +121,7 @@ struct DisplaySettingsView: View {
         Toggle("Keycasts", isOn: $keycasts)
       }
 
-      // -- App Icon --
-      Section("App Icon") {
-        Toggle("Alternate App Icon", isOn: $alternateAppIcon)
-          .onChange(of: alternateAppIcon) { newValue in
-            let iconName = newValue ? "DarkAppIcon" : nil
-            UIApplication.shared.setAlternateIconName(iconName)
-          }
-      }
+      // MoshTerm: 本家の別アイコン（DarkAppIcon＝Blink のロゴ）の切り替えは削除（レビュー M13）。
     }
     .listStyle(.grouped)
     .navigationTitle("画面表示")
@@ -145,7 +136,6 @@ struct DisplaySettingsView: View {
     BLKDefaults.setOversanCompensation(BKOverscanCompensation(rawValue: overscanIndex) ?? .BKBKOverscanCompensationScale)
     BLKDefaults.setKeyboardStyle(Self.keyboardStyleFromIndex(keyboardStyleIndex))
     BLKDefaults.setKeycasts(keycasts)
-    BLKDefaults.setAlternateAppIcon(alternateAppIcon)
     BLKDefaults.save()
     NotificationCenter.default.post(name: NSNotification.Name(BKAppearanceChanged), object: nil)
   }
