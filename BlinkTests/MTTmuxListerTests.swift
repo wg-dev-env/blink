@@ -244,3 +244,57 @@ final class MTKeyRowAgentKeysTests: XCTestCase {
     }
   }
 }
+
+// MARK: - 入力欄で書いて送る（コンポーザ）
+
+final class MTComposerTests: XCTestCase {
+  func testNormalizeTrimsOuterBlankLinesAndKeepsInner() {
+    XCTAssertEqual(MTComposer.normalize("\n  \nこんにちは\r\n\r\n  字下げ  \n\n"), "こんにちは\n\n  字下げ")
+    XCTAssertEqual(MTComposer.normalize(" \n\t\n"), "")
+    XCTAssertEqual(MTComposer.normalize("a\rb"), "a\nb")
+  }
+
+  func testSendPastesAndPressesEnter() {
+    let plan = MTComposer.plan(text: "1 行目\n2 行目\n", action: .send, isHeld: false,
+                               guardActive: false, isDangerous: { _ in true })
+    XCTAssertEqual(plan, .paste("1 行目\n2 行目", pressEnter: true, heldBack: false))
+  }
+
+  func testInsertNeverPressesEnter() {
+    let plan = MTComposer.plan(text: "ls -la", action: .insert, isHeld: true,
+                               guardActive: true, isDangerous: { _ in true })
+    XCTAssertEqual(plan, .paste("ls -la", pressEnter: false, heldBack: false))
+  }
+
+  func testHeldSendGoesToDraftsLineByLine() {
+    let plan = MTComposer.plan(text: "echo a\n\n  echo b  ", action: .send, isHeld: true,
+                               guardActive: false, isDangerous: { _ in false })
+    XCTAssertEqual(plan, .draft(["echo a", "echo b"]))
+  }
+
+  func testDangerousLineHoldsBackEnterOnlyWhenGuarded() {
+    let danger: (String) -> Bool = { $0.contains("rm -rf") }
+    XCTAssertEqual(
+      MTComposer.plan(text: "cd /tmp\nrm -rf x", action: .send, isHeld: false,
+                      guardActive: true, isDangerous: danger),
+      .paste("cd /tmp\nrm -rf x", pressEnter: false, heldBack: true))
+    XCTAssertEqual(
+      MTComposer.plan(text: "cd /tmp\nls", action: .send, isHeld: false,
+                      guardActive: true, isDangerous: danger),
+      .paste("cd /tmp\nls", pressEnter: true, heldBack: false))
+  }
+
+  func testEmptyDoesNothing() {
+    XCTAssertEqual(MTComposer.plan(text: " \n ", action: .send, isHeld: false, guardActive: false),
+                   .nothing)
+  }
+
+  func testStoreKeepsTextPerSession() {
+    let a = UUID(), b = UUID()
+    MTComposerStore.shared.set("書きかけ", for: a)
+    XCTAssertEqual(MTComposerStore.shared.text(for: a), "書きかけ")
+    XCTAssertEqual(MTComposerStore.shared.text(for: b), "")
+    MTComposerStore.shared.clear(for: a)
+    XCTAssertEqual(MTComposerStore.shared.text(for: a), "")
+  }
+}

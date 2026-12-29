@@ -113,6 +113,13 @@ final class MTDraftStore: ObservableObject {
     }
   }
 
+  /// 書き上がった行をまとめて積む（入力欄から。空行は積まない）
+  func append(lines: [String], for key: UUID) {
+    let new = lines.filter { !$0.isEmpty }.map { Draft(text: $0) }
+    guard !new.isEmpty else { return }
+    drafts[key, default: []].append(contentsOf: new)
+  }
+
   func remove(_ draft: Draft, for key: UUID) {
     drafts[key]?.removeAll { $0.id == draft.id }
     if drafts[key]?.isEmpty == true { drafts.removeValue(forKey: key) }

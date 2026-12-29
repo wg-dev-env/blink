@@ -903,6 +903,7 @@ Please go to your subscriptions and cancel one of them!
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
       onHistory: { [weak self] in self?._mtShowHistoryForCurrent() },
       onSendImage: { [weak self] in self?._mtSendImageForCurrent() },
+      onComposer: { [weak self] in self?._mtShowComposerForCurrent() },
       // サイドバーがある iPad / Mac では歯車をサイドバー側に出すので、タブバーには出さない
       showSettings: !_mtSupportsSidebar,
       // サイドバーがある機種だけ、タブバー左端に開閉ボタンを出す（指だけで左メニューを隠せる）
@@ -1410,7 +1411,8 @@ Please go to your subscriptions and cancel one of them!
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
       onHistory: { [weak self] in self?._mtShowHistoryForCurrent() },
-      onSendImage: { [weak self] in self?._mtSendImageForCurrent() }
+      onSendImage: { [weak self] in self?._mtSendImageForCurrent() },
+      onComposer: { [weak self] in self?._mtShowComposerForCurrent() }
     )
     let host = UIHostingController(rootView: view)
     host.view.backgroundColor = .clear
@@ -1902,6 +1904,65 @@ Please go to your subscriptions and cancel one of them!
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.currentTheme.isLight ? .light : .dark
     vc.modalPresentationStyle = .pageSheet
     _mtPresentSheet(vc)
+  }
+
+  /// 入力欄（コンポーザ）を開く（…メニュー）。iOS のふつうのテキスト欄で書き上げてから送る。
+  ///
+  /// 送る先は開いたときのタブ。書いている間にタブが変わっても取り違えない。
+  private func _mtShowComposerForCurrent() {
+    guard let key = _currentKey, let device = currentDevice else { return }
+    // 二重提示を避ける（連打対策）
+    if presentedViewController is UIHostingController<MTComposerView> { return }
+    let isRemote = MTHostContext.shared.alias(for: key) != nil
+    let isHeld = isRemote && MTSessionStateCenter.shared.state(for: key) == .held
+    let vc = UIHostingController(rootView: MTComposerView(
+      sessionKey: key, isHeld: isHeld,
+      onSubmit: { [weak self, weak device] text, action in
+        self?._mtComposerSubmit(text, action: action, key: key, device: device)
+      }))
+    // 地は端末と同じテーマの背景色なので、題名やボタンの明暗もテーマに合わせる
+    vc.overrideUserInterfaceStyle = MTThemeStore.shared.currentTheme.isLight ? .light : .dark
+    vc.modalPresentationStyle = .pageSheet
+    if let sheet = vc.sheetPresentationController {
+      // 半分の高さで出し、上の端末が見えるようにする。長文は引き上げて全画面で書く
+      sheet.detents = [.medium(), .large()]
+      sheet.prefersGrabberVisible = true
+      sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+    }
+    _mtPresentSheet(vc)
+  }
+
+  /// 入力欄で書いた文を端末へ渡す。判断は `MTComposer.plan`（圏外・危険コマンド）
+  private func _mtComposerSubmit(_ text: String, action: MTComposer.Action,
+                                 key: UUID, device: TermDevice?) {
+    let isRemote = MTHostContext.shared.alias(for: key) != nil
+    // 開いたあとで圏外になった・復帰したことがあるので、押した時点の状態で決める
+    let isHeld = isRemote && MTSessionStateCenter.shared.state(for: key) == .held
+    let guardActive = isRemote
+      && (MTHostContext.shared.environment(for: key).requiresDangerGuard
+          || MTSafetySettings.shared.guardAllHosts)
+    switch MTComposer.plan(text: text, action: action, isHeld: isHeld, guardActive: guardActive) {
+    case .nothing:
+      break
+    case .draft(let lines):
+      MTDraftStore.shared.append(lines: lines, for: key)
+      _mtToast("圏外のため、送信待ちに入れました（\(lines.count) 行）")
+    case .paste(let body, let pressEnter, let heldBack):
+      guard let device else {
+        _mtToast("送り先のタブが閉じられています")
+        return
+      }
+      // 端末の「ペースト」と同じ経路。接続先が対応していれば複数行が 1 つのかたまりで届く
+      device.view?.paste(body)
+      if pressEnter {
+        DispatchQueue.main.asyncAfter(deadline: .now() + MTComposer.enterDelay) { [weak device] in
+          device?.write("\r")
+        }
+      }
+      if heldBack {
+        _mtToast("危険なコマンドを含むので、Enter は送っていません")
+      }
+    }
   }
 
   /// 画像を接続先へ送り、そのパスを表示中のタブの入力行へ入れる（…メニュー）。

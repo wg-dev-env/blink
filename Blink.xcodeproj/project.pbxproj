@@ -84,6 +84,7 @@
 		4D540001000000000000B047 /* MTTmuxHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A047 /* MTTmuxHistory.swift */; };
 		4D540001000000000000B048 /* MTTmuxHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A048 /* MTTmuxHistoryView.swift */; };
 		4D540001000000000000B04A /* MTTmuxPrefix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A04A /* MTTmuxPrefix.swift */; };
+		4D540001000000000000B04B /* MTComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A04B /* MTComposer.swift */; };
 		4D540001000000000000B041 /* MTCommandLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A041 /* MTCommandLibrary.swift */; };
 		4D540001000000000000B042 /* MTShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A042 /* MTShortcutsView.swift */; };
 		4D540001000000000000B043 /* MTCrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A043 /* MTCrashReporter.swift */; };
@@ -887,6 +888,7 @@
 		4D540001000000000000A047 /* MTTmuxHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxHistory.swift; path = Blink/Custom/Tmux/MTTmuxHistory.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A048 /* MTTmuxHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxHistoryView.swift; path = Blink/Custom/Tmux/MTTmuxHistoryView.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A04A /* MTTmuxPrefix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxPrefix.swift; path = Blink/Custom/Tmux/MTTmuxPrefix.swift; sourceTree = SOURCE_ROOT; };
+		4D540001000000000000A04B /* MTComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTComposer.swift; path = Blink/Custom/Composer/MTComposer.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A041 /* MTCommandLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTCommandLibrary.swift; path = Blink/Custom/Commands/MTCommandLibrary.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A042 /* MTShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTShortcutsView.swift; path = Blink/Custom/Shortcuts/MTShortcutsView.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A043 /* MTCrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTCrashReporter.swift; path = Blink/Custom/Diagnostics/MTCrashReporter.swift; sourceTree = SOURCE_ROOT; };
@@ -1857,6 +1859,7 @@
 				4D540001000000000000A047 /* MTTmuxHistory.swift */,
 				4D540001000000000000A048 /* MTTmuxHistoryView.swift */,
 				4D540001000000000000A04A /* MTTmuxPrefix.swift */,
+				4D540001000000000000A04B /* MTComposer.swift */,
 				4D540001000000000000A041 /* MTCommandLibrary.swift */,
 				4D540001000000000000A042 /* MTShortcutsView.swift */,
 				4D540001000000000000A039 /* MTTmuxPickerView.swift */,
@@ -3874,6 +3877,7 @@
 				4D540001000000000000B047 /* MTTmuxHistory.swift in Sources */,
 				4D540001000000000000B048 /* MTTmuxHistoryView.swift in Sources */,
 				4D540001000000000000B04A /* MTTmuxPrefix.swift in Sources */,
+				4D540001000000000000B04B /* MTComposer.swift in Sources */,
 				4D540001000000000000B041 /* MTCommandLibrary.swift in Sources */,
 				4D540001000000000000B042 /* MTShortcutsView.swift in Sources */,
 				4D540001000000000000B043 /* MTCrashReporter.swift in Sources */,

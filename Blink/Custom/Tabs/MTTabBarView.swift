@@ -54,8 +54,16 @@ struct MTSettingsMenu: View {
   var onHistory: (() -> Void)? = nil
   /// 画像を接続先へ送り、パスを入力行へ入れる。未指定なら項目を出さない
   var onSendImage: (() -> Void)? = nil
+  /// 入力欄で書いて送る（コンポーザ）。未指定なら項目を出さない
+  var onComposer: (() -> Void)? = nil
 
   var body: some View {
+    if let onComposer {
+      // 文章を書くときの入口。いちばん上に置く
+      Button { onComposer() } label: {
+        Label("入力欄で書いて送る", systemImage: "square.and.pencil")
+      }
+    }
     if let onHistory {
       // いちばん使うので先頭に置く（なぞって戻る代わりの手段）
       Button { onHistory() } label: {
@@ -67,7 +75,7 @@ struct MTSettingsMenu: View {
         Label("画像を送る（パスを入力）", systemImage: "photo")
       }
     }
-    if onHistory != nil || onSendImage != nil {
+    if onHistory != nil || onSendImage != nil || onComposer != nil {
       Divider()
     }
     Button { onSettings() } label: { Label("設定", systemImage: "gearshape") }
@@ -123,6 +131,8 @@ struct MTTabBarView: View {
   var onHistory: (() -> Void)? = nil
   /// 画像を送る。未指定なら「…」メニューに項目を出さない
   var onSendImage: (() -> Void)? = nil
+  /// 入力欄で書いて送る。未指定なら項目を出さない
+  var onComposer: (() -> Void)? = nil
   /// タブバーに歯車を出すか（サイドバーがある iPad / Mac では false）
   var showSettings: Bool = true
   /// サイドバーの表示切り替え（iPad / Mac のみ。nil のときは開閉ボタンを出さない）
@@ -205,7 +215,7 @@ struct MTTabBarView: View {
           MTSettingsMenu(onSettings: onSettings, onCommandBlocks: onCommandBlocks,
                          onShieldNow: onShieldNow, onSFTP: onSFTP, onDisconnect: onDisconnect,
                          onCommandLibrary: onCommandLibrary, onShortcuts: onShortcuts,
-                         onHistory: onHistory, onSendImage: onSendImage)
+                         onHistory: onHistory, onSendImage: onSendImage, onComposer: onComposer)
         } label: {
           Image(systemName: "ellipsis.circle")
             .font(.system(size: 15, weight: .medium))
@@ -355,6 +365,7 @@ final class MTTabBarHost: UIViewController {
     let onShortcuts: (() -> Void)?
     let onHistory: (() -> Void)?
     let onSendImage: (() -> Void)?
+    let onComposer: (() -> Void)?
     let showSettings: Bool
     let onToggleSidebar: (() -> Void)?
 
@@ -366,7 +377,7 @@ final class MTTabBarHost: UIViewController {
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
-                     onSendImage: onSendImage,
+                     onSendImage: onSendImage, onComposer: onComposer,
                      showSettings: showSettings, onToggleSidebar: onToggleSidebar)
         MTLifelineView(model: model)
           .frame(height: 20)
@@ -390,6 +401,7 @@ final class MTTabBarHost: UIViewController {
        onShortcuts: (() -> Void)? = nil,
        onHistory: (() -> Void)? = nil,
        onSendImage: (() -> Void)? = nil,
+       onComposer: (() -> Void)? = nil,
        showSettings: Bool = true,
        onToggleSidebar: (() -> Void)? = nil) {
     super.init(nibName: nil, bundle: nil)
@@ -400,7 +412,7 @@ final class MTTabBarHost: UIViewController {
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
-                     onSendImage: onSendImage,
+                     onSendImage: onSendImage, onComposer: onComposer,
                      showSettings: showSettings, onToggleSidebar: onToggleSidebar))
     addChild(hosting)
     hosting.view.backgroundColor = .clear

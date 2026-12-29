@@ -178,6 +178,7 @@ enum MTSessionPurge {
     MTHostContext.shared.clear(for: key)
     MTTmuxSession.shared.clear(for: key)
     MTInputGuard.clear(for: key)          // 打鍵バッファと圏外ドラフト
+    MTComposerStore.shared.clear(for: key) // 入力欄の書きかけ
     MTShieldCenter.shared.clear(for: key)
     MTSessionEndCenter.shared.clear(for: key)
     MTScreenHistory.shared.clear(for: key)
