@@ -864,6 +864,9 @@ Please go to your subscriptions and cancel one of them!
       onClose: { [weak self] key in self?._mtCloseSession(key) },
       onDelete: { [weak self] key in self?._mtDeleteSessionWithConfirm(key) },
       onReconnect: { [weak self] key in self?._mtReconnectTab(key) },
+      // サイドバーがある iPad / Mac は、右端の「＋」を「つなぎ直す」に置き換える
+      // （接続先は左のサイドバーにあり、重複していた。06 §5.1）
+      onReconnectCurrent: _mtSupportsSidebar ? { [weak self] in self?._mtReconnectCurrentTab() } : nil,
       onSettings: { [weak self] in self?._mtShowSettings() },
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
@@ -1592,10 +1595,11 @@ Please go to your subscriptions and cancel one of them!
 
   /// 接続の共通入口（接続シート・サイドバー）。
   ///
-  /// tmux 自動アタッチ ON の mosh ホストは、**最後に使った tmux セッションへ直行する**
-  /// （覚えが無ければホスト設定の名前）。そのセッションをこのウィンドウのタブで開いて
-  /// いれば、そのタブへ切り替える。いちばん多い操作（さっきの続きに戻る）をワンタップに
-  /// するためで、以前は毎回サーバーの一覧（取得に最長 8 秒）を挟んでいた。
+  /// tmux 自動アタッチ ON の mosh ホストは、このウィンドウにそのホストのタブが無ければ
+  /// **最後に使った tmux セッションへ戻る**（覚えが無ければホスト設定の名前）。すでに
+  /// 開いていれば、**別のセッションをもう 1 つ開く**（06 §5.1、2026-12-29）。
+  /// 以前は開いているタブへ切り替える／つなぎ直しを確認する動きで、タップでは新しい
+  /// セッションを張れなかった。つなぎ直しはタブバーの専用ボタンとタブ長押しで行う。
   /// 一覧から選びたいときはホストの長押し「セッションを選ぶ…」か、設定「接続時に
   /// セッションを選ぶ」を ON にする。
   private func _mtConnect(alias: String, kind: MTConnectKind) {
@@ -1611,18 +1615,14 @@ Please go to your subscriptions and cancel one of them!
       _mtShowTmuxPicker(alias: alias, kind: kind)
       return
     }
-    // いま見ているタブがこのホストの tmux セッションなら、行き先はそのセッション。
-    // 「最後に使った名前」はタブを開いたときにしか更新されないので、同じホストに 2 つ以上
-    // 開いていると、見ているタブと別のタブがつなぎ直しの対象になっていた。
-    if let current = _currentKey, _mtIsCurrentlyShown(current),
-       MTHostContext.shared.alias(for: current) == alias,
-       let shown = MTTmuxSession.shared.name(for: current),
-       TmuxAutoAttach.isSafeSessionName(shown) {
-      _mtOpenTmuxSessions(alias: alias, kind: kind, names: [shown])
-      return
-    }
     let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
-    let name = MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base)
+    let open = Set(_viewportsKeys.compactMap { key in
+      MTHostContext.shared.alias(for: key) == alias ? MTTmuxSession.shared.name(for: key) : nil
+    })
+    let name = MTTmuxSession.nameForHostTap(
+      base: base,
+      last: MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base),
+      open: open)
     _mtOpenTmuxSessions(alias: alias, kind: kind, names: [name])
   }
 
@@ -1720,27 +1720,13 @@ Please go to your subscriptions and cancel one of them!
     let safe = names.filter { TmuxAutoAttach.isSafeSessionName($0) }
     guard !safe.isEmpty else { return }
     var target: UUID? = nil
-    // 新しくつながず、開いているタブを使ったか（最後に扱った名前について）
-    var reusedExisting = false
     for name in safe {
+      // 一覧から、開いているセッションを選んだときはそのタブを使う（同じ画面のタブを増やさない）
       if let existing = _mtTabs(alias: alias, tmuxName: name).first {
-        // いま見ているタブのホストをもう一度選んだ＝そのタブが役に立っていない。
-        // 接続の途中で固まったタブや、サーバー側の mosh-server が消えた Mosh のタブは、
-        // 本当の exit が届かないので紐付けが残る。切り替えるだけにすると、何度タップしても
-        // 接続が始まらず、エラーも出ない（抜けるにはタブを閉じるしかなかった）。
-        // 同じ tmux セッションへつなぎ直す。生きているタブなら、同じ画面に戻るだけ。
-        if safe.count == 1, _mtIsCurrentlyShown(existing) {
-          MTTmuxSession.shared.noteLastName(name, forAlias: alias)
-          _mtConfirmReconnect(existing, tmuxName: name,
-                              command: "\(kind.command) \(alias) -- tmux new -A -s \(name)")
-          return
-        }
         target = existing
-        reusedExisting = true
         MTTmuxSession.shared.noteLastName(name, forAlias: alias)
         continue
       }
-      reusedExisting = false
       let before = Set(_viewportsKeys)
       _newShellAction(command: "\(kind.command) \(alias) -- tmux new -A -s \(name)",
                       animated: false, display: false)
@@ -1756,41 +1742,13 @@ Please go to your subscriptions and cancel one of them!
     // アニメーション中の再入を抑止するため、ここでの単発呼び出しは安全。
     if let target {
       _moveToShell(key: target, animated: true)
-      // 新しくつないでいないことを伝える。切り替えた先が固まっていたときの抜け道も添える
-      if reusedExisting, safe.count == 1 {
-        _mtToast("開いているタブへ切り替えました。反応がなければ、もう一度ホストを選ぶとつなぎ直します")
-      }
     }
   }
 
-  /// 見ているタブのホストをもう一度選んだときの、つなぎ直しの確認。
-  ///
-  /// つなぎ直すとタブを作り直すので、送信待ちの下書き（圏外ドラフト）・画面の履歴・
-  /// コマンド履歴が消える。iPad のサイドバーはホストが常に並んでいて押し間違えやすいので、
-  /// 取り消せないものを消す前に一度聞く。タブ長押しの「つなぎ直す」は自分で選ぶ操作なので聞かない
-  private func _mtConfirmReconnect(_ key: UUID, tmuxName: String, command: String) {
-    let alert = UIAlertController(
-      title: "このタブをつなぎ直しますか？",
-      message: "tmux「\(tmuxName)」へつなぎ直します。サーバーの作業は残ります。このタブの送信待ちの下書きと画面の履歴は消えます。",
-      preferredStyle: .alert)
-    // この確認は、接続シートや一覧が閉じた直後（dismiss の completion の中）に出ることがある。
-    // そのときは `presentedViewController` がこのアラートになっているので、シート用に立てた
-    // 入力ブロックを降ろす処理（`dismiss` の override）が飛ばされる。アラートは自分で閉じる
-    // ので override も通らない。キャンセルで戻ったタブに打てなくなるため、ここで降ろす
-    alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel) { [weak self] _ in
-      self?._refocusCurrentTermSoon()
-    })
-    alert.addAction(UIAlertAction(title: "つなぎ直す", style: .default) { [weak self] _ in
-      self?._mtReconnectTab(key, command: command)
-      self?._refocusCurrentTermSoon()
-    })
-    present(alert, animated: true)
-  }
-
-  /// そのタブが、いまこのウィンドウの前面に出ているか（`_currentKey` と実際の表示の両方で見る）
-  private func _mtIsCurrentlyShown(_ key: UUID) -> Bool {
-    key == _currentKey
-      && (_viewportsController.viewControllers?.first as? TermController)?.meta.key == key
+  /// 見ているタブを、同じ接続先・同じ tmux セッションへつなぎ直す（タブバーの ↻）
+  private func _mtReconnectCurrentTab() {
+    guard let key = _currentKey else { return }
+    _mtReconnectTab(key)
   }
 
   /// 現在タブのホストで SFTP を開く（S18: …メニュー／⌘⇧F から）。
@@ -1941,6 +1899,9 @@ Please go to your subscriptions and cancel one of them!
     }
     MTSessionStateCenter.shared.currentKey = _currentKey
     _mtTabBar?.update(items: items, current: _currentKey)
+    // つなぎ直せるのは、接続の記録があるタブだけ（ローカルシェルでは ↻ を押せなくする）
+    _mtTabBar?.model.canReconnectCurrent =
+      _currentKey.flatMap { MTHostContext.shared.connectCommand(for: $0) }?.isEmpty == false
     _mtApplyHostFrame()
     _mtApplyShield()
     _mtApplyEndView()

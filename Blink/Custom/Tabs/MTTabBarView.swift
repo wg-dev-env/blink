@@ -35,6 +35,8 @@ struct MTTabItem: Identifiable, Equatable {
 final class MTTabBarModel: ObservableObject {
   @Published var items: [MTTabItem] = []
   @Published var currentKey: UUID? = nil
+  /// 見ているタブをつなぎ直せるか（接続の記録があるか）
+  @Published var canReconnectCurrent: Bool = false
 }
 
 /// 設定の歯車メニューの中身（タブバーとサイドバーで共有）
@@ -111,6 +113,9 @@ struct MTTabBarView: View {
   /// 同じ接続先・同じ tmux セッションへつなぎ直す（固まったタブから抜ける手段）。
   /// 未指定なら項目を出さない
   var onReconnect: ((UUID) -> Void)? = nil
+  /// 見ているタブをつなぎ直す。指定すると、右端の「＋」の代わりに ↻ を出す
+  /// （サイドバーに接続先がある iPad / Mac 用）
+  var onReconnectCurrent: (() -> Void)? = nil
   let onSettings: () -> Void
   let onCommandBlocks: () -> Void
   let onShieldNow: () -> Void
@@ -217,18 +222,34 @@ struct MTTabBarView: View {
         .accessibilityLabel(Text("メニュー（設定・ファイル・タブを閉じるなど）"))
       }
 
-      // 新規タブ
-      Button(action: onNew) {
-        Image(systemName: "plus")
-          .font(.system(size: 15, weight: .medium))
-          .foregroundColor(theme.sub.color)
-          .frame(width: 44, height: 36)
-          .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
-          // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
-          .contentShape(Rectangle().inset(by: -4))
+      if let onReconnectCurrent {
+        // つなぎ直す（サイドバーに接続先がある機種では「＋」の代わりに出す）
+        Button(action: onReconnectCurrent) {
+          Image(systemName: "arrow.clockwise")
+            .font(.system(size: 15, weight: .medium))
+            .foregroundColor(model.canReconnectCurrent ? theme.sub.color : theme.muted.color)
+            .frame(width: 44, height: 36)
+            .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+            // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+            .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.canReconnectCurrent)
+        .accessibilityLabel(Text("このタブをつなぎ直す"))
+      } else {
+        // 新規タブ
+        Button(action: onNew) {
+          Image(systemName: "plus")
+            .font(.system(size: 15, weight: .medium))
+            .foregroundColor(theme.sub.color)
+            .frame(width: 44, height: 36)
+            .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+            // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+            .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("新規セッション"))
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text("新規セッション"))
     }
     .padding(.horizontal, 8)
     .padding(.vertical, 4)
@@ -345,6 +366,7 @@ final class MTTabBarHost: UIViewController {
     let onClose: (UUID) -> Void
     let onDelete: ((UUID) -> Void)?
     let onReconnect: ((UUID) -> Void)?
+    let onReconnectCurrent: (() -> Void)?
     let onSettings: () -> Void
     let onCommandBlocks: () -> Void
     let onShieldNow: () -> Void
@@ -361,7 +383,8 @@ final class MTTabBarHost: UIViewController {
       VStack(spacing: 0) {
         MTTabBarView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
                      onRename: onRename, onClose: onClose, onDelete: onDelete,
-                     onReconnect: onReconnect, onSettings: onSettings,
+                     onReconnect: onReconnect, onReconnectCurrent: onReconnectCurrent,
+                     onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
@@ -380,6 +403,7 @@ final class MTTabBarHost: UIViewController {
        onClose: @escaping (UUID) -> Void,
        onDelete: ((UUID) -> Void)? = nil,
        onReconnect: ((UUID) -> Void)? = nil,
+       onReconnectCurrent: (() -> Void)? = nil,
        onSettings: @escaping () -> Void,
        onCommandBlocks: @escaping () -> Void,
        onShieldNow: @escaping () -> Void,
@@ -395,7 +419,8 @@ final class MTTabBarHost: UIViewController {
     let hosting = UIHostingController(
       rootView: ChromeView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
                            onRename: onRename, onClose: onClose, onDelete: onDelete,
-                           onReconnect: onReconnect, onSettings: onSettings,
+                           onReconnect: onReconnect, onReconnectCurrent: onReconnectCurrent,
+                           onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
