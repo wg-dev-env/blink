@@ -46,6 +46,8 @@ struct MTSidebarView: View {
   var onShortcuts: (() -> Void)? = nil
   /// 画面の履歴（スクロール・コピー）。未指定なら項目を出さない
   var onHistory: (() -> Void)? = nil
+  /// 画像を送る。未指定なら項目を出さない
+  var onSendImage: (() -> Void)? = nil
 
   @ObservedObject private var stateCenter = MTSessionStateCenter.shared
   @ObservedObject private var sessionsStore = MTSessionsStore.shared
@@ -68,7 +70,7 @@ struct MTSidebarView: View {
           MTSettingsMenu(onSettings: onSettings, onCommandBlocks: onCommandBlocks,
                          onShieldNow: onShieldNow, onSFTP: onSFTP, onDisconnect: onDisconnect,
                          onCommandLibrary: onCommandLibrary, onShortcuts: onShortcuts,
-                         onHistory: onHistory)
+                         onHistory: onHistory, onSendImage: onSendImage)
         } label: {
           Image(systemName: "ellipsis.circle")
             .font(.system(size: 15, weight: .medium))

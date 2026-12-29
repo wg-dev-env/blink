@@ -902,6 +902,7 @@ Please go to your subscriptions and cancel one of them!
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
       onHistory: { [weak self] in self?._mtShowHistoryForCurrent() },
+      onSendImage: { [weak self] in self?._mtSendImageForCurrent() },
       // サイドバーがある iPad / Mac では歯車をサイドバー側に出すので、タブバーには出さない
       showSettings: !_mtSupportsSidebar,
       // サイドバーがある機種だけ、タブバー左端に開閉ボタンを出す（指だけで左メニューを隠せる）
@@ -1408,7 +1409,8 @@ Please go to your subscriptions and cancel one of them!
       onDisconnect: { [weak self] in self?._mtCloseCurrentTab() },
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
-      onHistory: { [weak self] in self?._mtShowHistoryForCurrent() }
+      onHistory: { [weak self] in self?._mtShowHistoryForCurrent() },
+      onSendImage: { [weak self] in self?._mtSendImageForCurrent() }
     )
     let host = UIHostingController(rootView: view)
     host.view.backgroundColor = .clear
@@ -1900,6 +1902,82 @@ Please go to your subscriptions and cancel one of them!
     vc.overrideUserInterfaceStyle = MTThemeStore.shared.currentTheme.isLight ? .light : .dark
     vc.modalPresentationStyle = .pageSheet
     _mtPresentSheet(vc)
+  }
+
+  /// 画像を接続先へ送り、そのパスを表示中のタブの入力行へ入れる（…メニュー）。
+  ///
+  /// 端末には画像を貼れないので、接続先の Claude Code などにスクリーンショットを見せるには
+  /// ファイルとして送ってパスを渡す。クリップボードに画像があればそれか写真かを選び、
+  /// 無ければそのまま写真の選択へ進む。
+  private func _mtSendImageForCurrent() {
+    guard let key = _currentKey, let alias = MTHostContext.shared.alias(for: key) else {
+      _mtToast("画像を送れるのは、接続先のあるタブだけです")
+      return
+    }
+    // 送っている間にタブを切り替えても、始めたときのタブへパスを入れる
+    let device = currentDevice
+    let pickPhoto = { [weak self] in
+      guard let self else { return }
+      let picker = MTImagePicker.make { [weak self] outcome in
+        switch outcome {
+        case .image(let image): self?._mtSendImage(image, alias: alias, device: device)
+        case .failed: self?._mtToast("選んだ画像を読み込めませんでした")
+        case .cancelled: break
+        }
+      }
+      self._mtPresentSheet(picker)
+    }
+    // hasImages は中身を読まないので、iOS の「ペーストを許可」は出ない
+    guard UIPasteboard.general.hasImages else {
+      pickPhoto()
+      return
+    }
+    let sheet = UIAlertController(title: "画像を送る", message: nil, preferredStyle: .actionSheet)
+    sheet.addAction(UIAlertAction(title: "クリップボードの画像", style: .default) { [weak self] _ in
+      guard let image = UIPasteboard.general.image else {
+        self?._mtToast("クリップボードの画像を読み込めませんでした")
+        return
+      }
+      self?._mtSendImage(image, alias: alias, device: device)
+    })
+    sheet.addAction(UIAlertAction(title: "写真から選ぶ", style: .default) { _ in pickPhoto() })
+    sheet.addAction(UIAlertAction(title: "キャンセル", style: .cancel))
+    // iPad では吹き出しになるので、出どころ（タブバーのあたり）を指定する
+    sheet.popoverPresentationController?.sourceView = view
+    sheet.popoverPresentationController?.sourceRect =
+      CGRect(x: view.bounds.midX, y: view.safeAreaInsets.top + 22, width: 1, height: 1)
+    // 選択肢は自分で閉じるので、シート用の入力ブロック（_mtPresentSheet）は使わない。
+    // 使うと降ろす契機が来ず、閉じたあと端末に打てなくなる
+    present(sheet, animated: true)
+  }
+
+  /// 画像を変換して送り、終わったらパスと空白 1 つを入力行へ入れる（Enter は送らない）
+  private func _mtSendImage(_ image: UIImage, alias: String, device: TermDevice?) {
+    let hud = MBProgressHUD.showAdded(to: _overlay, animated: true)
+    hud.label.text = "画像を送っています…"
+    hud.bezelView.color = .darkGray
+    hud.contentColor = .white
+    hud.isUserInteractionEnabled = false
+    Task { [weak self] in
+      do {
+        // 変換は重いことがあるのでメインスレッドを避ける
+        let payload = try await Task.detached(priority: .userInitiated) {
+          try MTImageUpload.encode(image)
+        }.value
+        let path = try await MTImageUpload.send(payload, alias: alias)
+        await MainActor.run {
+          hud.hide(animated: true)
+          device?.receive(MTImageUpload.shellWord(path) + " ")
+          // パスは入力行に入っているので、案内はファイル名だけにする（長いと画面を覆う）
+          self?._mtToast("画像を送りました（\((path as NSString).lastPathComponent)）")
+        }
+      } catch {
+        await MainActor.run {
+          hud.hide(animated: true)
+          self?._mtToast("画像を送れませんでした：\(error.localizedDescription)")
+        }
+      }
+    }
   }
 
   /// SFTP ファイルブラウザ（S16）を presented sheet で開く
