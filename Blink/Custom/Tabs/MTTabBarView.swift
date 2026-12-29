@@ -164,7 +164,7 @@ struct MTTabBarView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 6) {
             // 非表示セッション（06 §6.2）はタブにも出さない
-            ForEach(model.items.filter { !sessionsStore.hiddenKeys.contains($0.key) }) { item in
+            ForEach(model.items) { item in
               MTTabView(
                 item: item,
                 state: stateCenter.state(for: item.key),
@@ -180,7 +180,6 @@ struct MTTabBarView: View {
                 if let onReconnect {
                   Button("つなぎ直す") { onReconnect(item.key) }
                 }
-                Button("隠す") { sessionsStore.hide(item.key) }
                 // 「閉じる」は iOS 側の接続を切るだけ（サーバーの tmux は残す）。
                 // 本当に消したいとき用に「削除」を別に出す（セッション一覧と同じ破壊的削除）。
                 Button("閉じる（サーバーに残す）") { onClose(item.key) }

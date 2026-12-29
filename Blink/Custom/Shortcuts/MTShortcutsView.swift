@@ -125,7 +125,7 @@ struct MTShortcutsView: View {
 
   private static let sections: [SectionDef] = [
     SectionDef(title: "接続・セッション", commands: [
-      .connectSheetShow, .tmuxPickerShow, .sftpShow, .disconnectCurrent, .sessionHide,
+      .connectSheetShow, .tmuxPickerShow, .sftpShow, .disconnectCurrent,
     ]),
     SectionDef(title: "ウィンドウ・タブ", commands: [
       .windowNew, .windowClose, .windowFocusOther, .tabNew, .tabClose, .tabNext, .tabPrev,
@@ -149,7 +149,6 @@ struct MTShortcutsView: View {
     .tmuxPickerShow:      "tmux セッションを開く",
     .sftpShow:            "ファイル（SFTP）を開く",
     .disconnectCurrent:   "このタブを閉じる",
-    .sessionHide:         "このセッションを隠す",
     .windowNew:           "新しいウィンドウ",
     .windowClose:         "ウィンドウを閉じる",
     .windowFocusOther:    "別ウィンドウへ移動",

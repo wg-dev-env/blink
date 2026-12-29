@@ -20,27 +20,26 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 import Combine
-import LocalAuthentication
 import SwiftUI
 
-// MARK: - 非表示セッションの置き場（06 §6.2）
+// MARK: - セッションの手動名の置き場（06 §5.1）
 
-/// 非表示にしたセッションのキー集合。隠してもセッションは切らない。
+/// 手動で付けたセッション名の置き場。
+///
+/// 以前は「隠す」（非表示セッション＋Face ID での再表示）の置き場も兼ねていたが、
+/// Face ID を通さずに入れる経路が繰り返し見つかったため、機能ごと取り下げた（2026-12-29）。
+/// 隠していたセッションは通常のタブとして表示される。
 final class MTSessionsStore: ObservableObject {
   static let shared = MTSessionsStore()
 
-  private static let hiddenKey = "MTHiddenSessionKeys"
   private static let titlesKey = "MTSessionCustomTitles"
 
-  @Published private(set) var hiddenKeys: Set<UUID>
   /// 手動で付けたセッション名（シェルの自動タイトルより優先。06 §5.1）
   @Published private(set) var customTitles: [UUID: String]
-  /// Face ID 解錠状態（アプリのプロセス中のみ有効。再起動でロックに戻る）
-  @Published var unlocked = false
 
   private init() {
-    let stored = UserDefaults.standard.stringArray(forKey: Self.hiddenKey) ?? []
-    hiddenKeys = Set(stored.compactMap(UUID.init(uuidString:)))
+    // 取り下げた「隠す」の保存値を残さない
+    UserDefaults.standard.removeObject(forKey: "MTHiddenSessionKeys")
     let titles = UserDefaults.standard.dictionary(forKey: Self.titlesKey) as? [String: String] ?? [:]
     customTitles = Dictionary(uniqueKeysWithValues: titles.compactMap { key, value in
       UUID(uuidString: key).map { ($0, value) }
@@ -62,33 +61,6 @@ final class MTSessionsStore: ObservableObject {
     UserDefaults.standard.set(
       Dictionary(uniqueKeysWithValues: customTitles.map { ($0.key.uuidString, $0.value) }),
       forKey: Self.titlesKey)
-  }
-
-  func hide(_ key: UUID) {
-    hiddenKeys.insert(key)
-    persist()
-  }
-
-  func unhide(_ key: UUID) {
-    hiddenKeys.remove(key)
-    persist()
-  }
-
-  private func persist() {
-    UserDefaults.standard.set(hiddenKeys.map(\.uuidString), forKey: Self.hiddenKey)
-  }
-
-  /// Face ID（非搭載時はパスコード）で解錠する
-  func authenticate() {
-    let context = LAContext()
-    var error: NSError?
-    guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return }
-    context.evaluatePolicy(.deviceOwnerAuthentication,
-                           localizedReason: "非表示のセッションを表示します") { [weak self] ok, _ in
-      DispatchQueue.main.async {
-        if ok { self?.unlocked = true }
-      }
-    }
   }
 }
 
@@ -112,14 +84,6 @@ struct MTSessionsView: View {
 
   private var theme: MTTheme { themeStore.currentTheme }
 
-  private var visibleItems: [MTTabItem] {
-    items.filter { !sessionsStore.hiddenKeys.contains($0.key) }
-  }
-
-  private var hiddenItems: [MTTabItem] {
-    items.filter { sessionsStore.hiddenKeys.contains($0.key) }
-  }
-
   var body: some View {
     NavigationView {
       List {
@@ -129,8 +93,8 @@ struct MTSessionsView: View {
         }
 
         Section {
-          ForEach(visibleItems) { item in
-            row(for: item, concealed: false)
+          ForEach(items) { item in
+            row(for: item)
               // フルスワイプで破壊的削除が即発火しないよう無効化（必ずボタンをタップさせる）
               .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive) {
@@ -138,50 +102,14 @@ struct MTSessionsView: View {
                 } label: {
                   Label("削除", systemImage: "trash")
                 }
-                Button("隠す") {
-                  sessionsStore.hide(item.key)
-                }
-                .tint(theme.muted.color)
               }
-              // スワイプに気付きにくい端末向けに、長押しからも削除・隠すに入れる
+              // スワイプに気付きにくい端末向けに、長押しからも削除に入れる
               // （ホスト一覧・サイドバーと操作を揃える）
               .contextMenu {
-                Button("隠す") {
-                  sessionsStore.hide(item.key)
-                }
                 Button("削除（サーバーからも消す）", role: .destructive) {
                   pendingDelete = item
                 }
               }
-          }
-        }
-
-        if !hiddenItems.isEmpty {
-          Section {
-            if sessionsStore.unlocked {
-              ForEach(hiddenItems) { item in
-                row(for: item, concealed: false)
-                  .swipeActions(edge: .trailing) {
-                    Button("再表示") {
-                      sessionsStore.unhide(item.key)
-                    }
-                    .tint(theme.ok.color)
-                  }
-              }
-            } else {
-              HStack {
-                Image(systemName: "faceid")
-                Text("Face ID で表示")
-                Spacer()
-              }
-              .foregroundColor(theme.accent.color)
-              .padding(.vertical, 6)
-              .contentShape(Rectangle())
-              .onTapGesture { sessionsStore.authenticate() }
-              .accessibilityAddTraits(.isButton)
-            }
-          } header: {
-            Text("非表示のセッション · \(hiddenItems.count)")
           }
         }
       }
@@ -250,7 +178,7 @@ struct MTSessionsView: View {
   // MARK: 行
 
   @ViewBuilder
-  private func row(for item: MTTabItem, concealed: Bool) -> some View {
+  private func row(for item: MTTabItem) -> some View {
     let state = stateCenter.state(for: item.key)
     let timeline = stateCenter.timeline(for: item.key)
 
@@ -262,7 +190,7 @@ struct MTSessionsView: View {
         .foregroundColor(theme.muted.color)
         .frame(minWidth: 14)
       VStack(alignment: .leading, spacing: 2) {
-        Text(concealed ? "●●●●●" : item.title)
+        Text(item.title)
           .font(MTFont.ui(15, item.key == currentKey ? .medium : .regular))
           .foregroundColor(.primary)
           .lineLimit(1)
@@ -285,7 +213,7 @@ struct MTSessionsView: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
-    .accessibilityLabel(Text("\(concealed ? "非表示のセッション" : item.title)。\(state.label)"))
+    .accessibilityLabel(Text("\(item.title)。\(state.label)"))
   }
 
   private func pillColor(_ state: MTSessionState) -> Color {

@@ -183,6 +183,5 @@ enum MTSessionPurge {
     MTScreenHistory.shared.clear(for: key)
     MTCommandBlockStore.shared.clear(for: key)
     MTSessionsStore.shared.setTitle(nil, for: key)
-    MTSessionsStore.shared.unhide(key)    // 非表示のまま消すと一覧に幽霊が残る
   }
 }

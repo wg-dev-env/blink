@@ -221,7 +221,6 @@ class KeyShortcut: ObservableObject, Codable, Identifiable {
 
       // MoshTerm（06 §7）: サイドバー開閉・セッションを隠す・⌘1〜9 のタブ切替
       KeyShortcut(.sidebarToggle, [.command, .shift], "s"),
-      KeyShortcut(.sessionHide, [.command, .shift], "h"),
       KeyShortcut(.tab1, .command, "1"),
       KeyShortcut(.tab2, .command, "2"),
       KeyShortcut(.tab3, .command, "3"),
