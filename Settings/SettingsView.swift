@@ -121,12 +121,6 @@ struct SettingsView: View {
       }
 
       Section("ターミナル（Terminal）") {
-        // MoshTerm: 設定画面（06 §6.5。従来の設定と併存、実機確認後に本画面へ寄せる）
-        Row {
-          Label("MoshTerm の設定", systemImage: "circle.lefthalf.filled")
-        } details: {
-          MTSettingsView()
-        }
         Row {
           Label("フォントとスタイル（Style）", systemImage: "paintpalette")
         } details: {
