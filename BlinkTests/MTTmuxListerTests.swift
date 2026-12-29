@@ -288,3 +288,31 @@ final class MTKeyRowAgentKeysTests: XCTestCase {
     }
   }
 }
+
+final class MTSSHReconnectPolicyTests: XCTestCase {
+  /// M9: SSH の自動再接続で再実行してよいのは、コマンド無しと tmux への再アタッチだけ。
+  func testSSHReconnectPolicy() {
+    let allow = [
+      "ssh macmini",
+      "ssh -p 2222 user@host",
+      "ssh macmini -- tmux new -A -s main",
+      "ssh macmini -- tmux new -A -s main-3",
+    ]
+    for line in allow {
+      XCTAssertTrue(MTSSHReconnectPolicy.allowsResume(commandLine: line), line)
+    }
+    let deny = [
+      "ssh host 'rm -rf build'",
+      "ssh host rm -rf build",
+      "ssh host -- ls",
+      "ssh host -- tmux kill-server",
+      "ssh host -- tmux new -A -s main; rm x",
+      "mosh host",
+      "ssh",
+      "ssh -p",
+    ]
+    for line in deny {
+      XCTAssertFalse(MTSSHReconnectPolicy.allowsResume(commandLine: line), line)
+    }
+  }
+}

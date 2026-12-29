@@ -129,8 +129,9 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
     // kill 前に SSH 接続が生きていた場合、復元時にそのコマンドを再実行して再接続する。
     // reconnectionCommand は NSCoding で永続化され、接続中のみ値を持つ（executeWithArgs:
     // は新規セッションでは nil、復元セッションでのみ値が入るので多重実行の心配はない）。
+    // M9: 再実行してよい形か（以前のビルドで保存された値も含めて）ここでも確かめる。
     NSString *reconnectionCommand = self.sessionParams.reconnectionCommand;
-    if (reconnectionCommand.length > 0) {
+    if (reconnectionCommand.length > 0 && [MTSSHReconnectPolicy allowsResumeWithCommandLine:reconnectionCommand]) {
       [self enqueueCommand:reconnectionCommand skipHistoryRecord:YES];
       return;
     }
@@ -275,7 +276,8 @@ NSString * const MTRemoteSessionDidEndNotification = @"MTRemoteSessionDidEnd";
     // ssh 接続が生きている間だけコマンド行を保持する。アプリが kill されても、
     // suspend 時にこの値が保存され、復元時に再実行して再接続する。
     BOOL isSSH = [cmd isEqualToString:@"ssh"];
-    if (isSSH) {
+    // M9: リモートコマンド付きの行は覚えない（復元時に確認なしで再実行されるため）。
+    if (isSSH && [MTSSHReconnectPolicy allowsResumeWithCommandLine:cmdline]) {
       self.sessionParams.reconnectionCommand = cmdline;
     }
 
