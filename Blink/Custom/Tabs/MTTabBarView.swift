@@ -50,8 +50,17 @@ struct MTSettingsMenu: View {
   var onCommandLibrary: (() -> Void)? = nil
   /// キーボードショートカット一覧（チートシート）。未指定なら項目を出さない
   var onShortcuts: (() -> Void)? = nil
+  /// 画面の履歴（スクロール・コピー）。tmux の履歴を取ってきて見せる。未指定なら項目を出さない
+  var onHistory: (() -> Void)? = nil
 
   var body: some View {
+    if let onHistory {
+      // いちばん使うので先頭に置く（なぞって戻る代わりの手段）
+      Button { onHistory() } label: {
+        Label("画面の履歴（スクロール・コピー）", systemImage: "text.justify.left")
+      }
+      Divider()
+    }
     Button { onSettings() } label: { Label("設定", systemImage: "gearshape") }
     Button { onCommandBlocks() } label: { Label("コマンド履歴", systemImage: "list.bullet.rectangle") }
     if let onCommandLibrary {
@@ -101,6 +110,8 @@ struct MTTabBarView: View {
   var onCommandLibrary: (() -> Void)? = nil
   /// キーボードショートカット一覧。未指定なら「…」メニューに項目を出さない
   var onShortcuts: (() -> Void)? = nil
+  /// 画面の履歴（スクロール・コピー）。未指定なら「…」メニューに項目を出さない
+  var onHistory: (() -> Void)? = nil
   /// タブバーに歯車を出すか（サイドバーがある iPad / Mac では false）
   var showSettings: Bool = true
   /// サイドバーの表示切り替え（iPad / Mac のみ。nil のときは開閉ボタンを出さない）
@@ -182,7 +193,8 @@ struct MTTabBarView: View {
         Menu {
           MTSettingsMenu(onSettings: onSettings, onCommandBlocks: onCommandBlocks,
                          onShieldNow: onShieldNow, onSFTP: onSFTP, onDisconnect: onDisconnect,
-                         onCommandLibrary: onCommandLibrary, onShortcuts: onShortcuts)
+                         onCommandLibrary: onCommandLibrary, onShortcuts: onShortcuts,
+                         onHistory: onHistory)
         } label: {
           Image(systemName: "ellipsis.circle")
             .font(.system(size: 15, weight: .medium))
@@ -330,6 +342,7 @@ final class MTTabBarHost: UIViewController {
     let onDisconnect: (() -> Void)?
     let onCommandLibrary: (() -> Void)?
     let onShortcuts: (() -> Void)?
+    let onHistory: (() -> Void)?
     let showSettings: Bool
     let onToggleSidebar: (() -> Void)?
 
@@ -340,7 +353,7 @@ final class MTTabBarHost: UIViewController {
                      onReconnect: onReconnect, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
-                     onShortcuts: onShortcuts,
+                     onShortcuts: onShortcuts, onHistory: onHistory,
                      showSettings: showSettings, onToggleSidebar: onToggleSidebar)
         MTLifelineView(model: model)
           .frame(height: 20)
@@ -362,6 +375,7 @@ final class MTTabBarHost: UIViewController {
        onDisconnect: (() -> Void)? = nil,
        onCommandLibrary: (() -> Void)? = nil,
        onShortcuts: (() -> Void)? = nil,
+       onHistory: (() -> Void)? = nil,
        showSettings: Bool = true,
        onToggleSidebar: (() -> Void)? = nil) {
     super.init(nibName: nil, bundle: nil)
@@ -371,7 +385,7 @@ final class MTTabBarHost: UIViewController {
                            onReconnect: onReconnect, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
-                     onShortcuts: onShortcuts,
+                     onShortcuts: onShortcuts, onHistory: onHistory,
                      showSettings: showSettings, onToggleSidebar: onToggleSidebar))
     addChild(hosting)
     hosting.view.backgroundColor = .clear

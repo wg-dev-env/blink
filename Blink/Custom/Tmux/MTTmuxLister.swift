@@ -188,7 +188,8 @@ actor MTTmuxLister {
   /// 応じない処理があると `cancelAll()` を呼んでも `seconds` では返らず、
   /// OS の TCP タイムアウト（60〜75 秒）まで呼び出し側が固まる。
   /// 非構造化 Task を 2 本競走させ、先に決まった方だけが継続を再開する。
-  private static func withTimeout<T: Sendable>(
+  /// （履歴の取得 `MTTmuxHistory` も同じ使い捨て接続なので、これを使う）
+  static func withTimeout<T: Sendable>(
     _ seconds: Double,
     operation: @escaping @Sendable () async throws -> T
   ) async throws -> T {
