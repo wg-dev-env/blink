@@ -325,6 +325,28 @@ actor MTSFTPSession {
     }
   }
 
+  /// 接続先のホーム（接続直後の作業ディレクトリ）の絶対パス
+  func homeDirectory() async throws -> String {
+    guard let sftp else { throw MTSFTPError.notConnected }
+    return try await sftp.getRealPath(atPath: ".")
+  }
+
+  /// そのパスに何か（ファイルでもディレクトリでも）あるか
+  func exists(_ path: String) async throws -> Bool {
+    guard let sftp else { throw MTSFTPError.notConnected }
+    return (try? await sftp.getAttributes(at: path)) != nil
+  }
+
+  /// ディレクトリを作る。すでにあれば何もしない（mkdir は既存だと失敗するので先に確かめる）。
+  /// 親は作らないので、深い場所は上から順に呼ぶ。自分だけが読める権限（700）にする
+  func makeDirectoryIfNeeded(_ path: String) async throws {
+    guard let sftp else { throw MTSFTPError.notConnected }
+    if (try? await sftp.getAttributes(at: path)) != nil { return }
+    var attributes = SFTPFileAttributes()
+    attributes.permissions = 0o700
+    try await sftp.createDirectory(atPath: path, attributes: attributes)
+  }
+
   func disconnect() async {
     try? await sftp?.close()
     try? await client?.close()

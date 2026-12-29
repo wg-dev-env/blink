@@ -147,3 +147,55 @@ final class MTTmuxHistoryTests: XCTestCase {
                    "echo __MT_NO_SESSION__\nok")
   }
 }
+
+final class MTImageUploadTests: XCTestCase {
+  private let utc = TimeZone(identifier: "UTC")!
+
+  /// 名前は日時から作り、同じ秒の 2 枚目からは番号を付ける
+  func testFileName() {
+    let date = Date(timeIntervalSince1970: 1_798_539_330) // 2026-12-29 10:15:30 UTC
+    XCTAssertEqual(MTImageUpload.fileName(date: date, fileExtension: "png", timeZone: utc),
+                   "img-20261229-101530.png")
+    XCTAssertEqual(MTImageUpload.fileName(date: date, fileExtension: "jpg", sequence: 3, timeZone: utc),
+                   "img-20261229-101530-3.jpg")
+  }
+
+  func testJoin() {
+    XCTAssertEqual(MTImageUpload.join("/Users/a", ".iroha/uploads"), "/Users/a/.iroha/uploads")
+    XCTAssertEqual(MTImageUpload.join("/", ".iroha"), "/.iroha")
+  }
+
+  /// ふつうのパスはそのまま。空白・日本語・' が混じれば、シェルで 1 語になるよう囲む
+  func testShellWord() {
+    XCTAssertEqual(MTImageUpload.shellWord("/Users/a/.iroha/uploads/img-1.png"),
+                   "/Users/a/.iroha/uploads/img-1.png")
+    XCTAssertEqual(MTImageUpload.shellWord("/Users/a b/x.png"), "'/Users/a b/x.png'")
+    XCTAssertEqual(MTImageUpload.shellWord("/home/太郎/x.png"), "'/home/太郎/x.png'")
+    XCTAssertEqual(MTImageUpload.shellWord("/a'b/x.png"), "'/a'\\''b/x.png'")
+    XCTAssertEqual(MTImageUpload.shellWord("/a$(id)/x.png"), "'/a$(id)/x.png'")
+  }
+
+  /// 長辺を上限に収める。縦横比は変えず、小さい画像は拡大しない
+  func testFittedSize() {
+    XCTAssertEqual(MTImageUpload.fittedSize(CGSize(width: 4000, height: 3000), maxLongSide: 2000),
+                   CGSize(width: 2000, height: 1500))
+    XCTAssertEqual(MTImageUpload.fittedSize(CGSize(width: 1000, height: 3000), maxLongSide: 1500),
+                   CGSize(width: 500, height: 1500))
+    XCTAssertEqual(MTImageUpload.fittedSize(CGSize(width: 800, height: 600), maxLongSide: 2000),
+                   CGSize(width: 800, height: 600))
+  }
+
+  /// 上限以下なら PNG のまま、超えたら縮めて JPEG
+  func testEncodeChoosesFormatBySize() throws {
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { ctx in
+      UIColor.red.setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+    }
+    let png = try MTImageUpload.encode(image)
+    XCTAssertEqual(png.fileExtension, "png")
+    XCTAssertEqual(Array(png.data.prefix(4)), [0x89, 0x50, 0x4E, 0x47])
+    let jpeg = try MTImageUpload.encode(image, pngLimit: 10)
+    XCTAssertEqual(jpeg.fileExtension, "jpg")
+    XCTAssertEqual(Array(jpeg.data.prefix(2)), [0xFF, 0xD8])
+  }
+}

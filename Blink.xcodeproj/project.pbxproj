@@ -78,6 +78,7 @@
 		4D540001000000000000B035 /* MTAnsiPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A035 /* MTAnsiPalette.swift */; };
 		4D540001000000000000B036 /* MTSFTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A036 /* MTSFTPClient.swift */; };
 		4D540001000000000000B037 /* MTSFTPBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A037 /* MTSFTPBrowserView.swift */; };
+		4D540001000000000000B049 /* MTImageUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A049 /* MTImageUpload.swift */; };
 		4D540001000000000000B038 /* MTTmuxLister.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A038 /* MTTmuxLister.swift */; };
 		4D540001000000000000B040 /* MTTmuxKiller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A040 /* MTTmuxKiller.swift */; };
 		4D540001000000000000B047 /* MTTmuxHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D540001000000000000A047 /* MTTmuxHistory.swift */; };
@@ -879,6 +880,7 @@
 		4D540001000000000000A035 /* MTAnsiPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MTAnsiPalette.swift; sourceTree = "<group>"; };
 		4D540001000000000000A036 /* MTSFTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTSFTPClient.swift; path = Blink/Custom/SFTP/MTSFTPClient.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A037 /* MTSFTPBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTSFTPBrowserView.swift; path = Blink/Custom/SFTP/MTSFTPBrowserView.swift; sourceTree = SOURCE_ROOT; };
+		4D540001000000000000A049 /* MTImageUpload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTImageUpload.swift; path = Blink/Custom/SFTP/MTImageUpload.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A038 /* MTTmuxLister.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxLister.swift; path = Blink/Custom/Tmux/MTTmuxLister.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A040 /* MTTmuxKiller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxKiller.swift; path = Blink/Custom/Tmux/MTTmuxKiller.swift; sourceTree = SOURCE_ROOT; };
 		4D540001000000000000A047 /* MTTmuxHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MTTmuxHistory.swift; path = Blink/Custom/Tmux/MTTmuxHistory.swift; sourceTree = SOURCE_ROOT; };
@@ -1847,6 +1849,7 @@
 				4D540001000000000000A035 /* MTAnsiPalette.swift */,
 				4D540001000000000000A036 /* MTSFTPClient.swift */,
 				4D540001000000000000A037 /* MTSFTPBrowserView.swift */,
+				4D540001000000000000A049 /* MTImageUpload.swift */,
 				4D540001000000000000A038 /* MTTmuxLister.swift */,
 				4D540001000000000000A040 /* MTTmuxKiller.swift */,
 				4D540001000000000000A047 /* MTTmuxHistory.swift */,
@@ -3862,6 +3865,7 @@
 				4D540001000000000000B035 /* MTAnsiPalette.swift in Sources */,
 				4D540001000000000000B036 /* MTSFTPClient.swift in Sources */,
 				4D540001000000000000B037 /* MTSFTPBrowserView.swift in Sources */,
+				4D540001000000000000B049 /* MTImageUpload.swift in Sources */,
 				4D540001000000000000B038 /* MTTmuxLister.swift in Sources */,
 				4D540001000000000000B040 /* MTTmuxKiller.swift in Sources */,
 				4D540001000000000000B047 /* MTTmuxHistory.swift in Sources */,
