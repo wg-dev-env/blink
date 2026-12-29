@@ -116,3 +116,34 @@ final class MTTmuxKillerTests: XCTestCase {
     XCTAssertTrue(script.hasPrefix("n='a'\\''b'; "))
   }
 }
+
+final class MTTmuxHistoryTests: XCTestCase {
+  /// 名前は完全一致で、末尾に `:` を付ける（`.` 入りの名前をペインの区切りと読ませない）。
+  /// 日本語が化けないよう -u、折り返しを戻す -J、失敗しても終了コードは 0
+  func testCaptureScript() {
+    let script = MTTmuxHistory.captureScript(sessionName: "a.b", lines: 3000)
+    XCTAssertTrue(script.hasPrefix("n='a.b'; "))
+    XCTAssertTrue(script.contains("tmux -u capture-pane -p -J -S -3000 -t \"=$n:\""))
+    XCTAssertTrue(script.hasSuffix("|| echo __MT_NO_SESSION__"))
+  }
+
+  /// 名前の中の ' でシェルの引用が切れない
+  func testCaptureScriptEscapesSingleQuote() {
+    let script = MTTmuxHistory.captureScript(sessionName: "a'b")
+    XCTAssertTrue(script.hasPrefix("n='a'\\''b'; "))
+  }
+
+  /// 末尾の空行（画面の下の余白）だけを落とす。途中の空行と行頭の空白は残す
+  func testTidyDropsOnlyTrailingBlankLines() {
+    XCTAssertEqual(MTTmuxHistory.tidy("a\n\n  b\n\n   \n\n"), "a\n\n  b")
+    XCTAssertEqual(MTTmuxHistory.tidy("a\r\nb\r\n"), "a\nb")
+    XCTAssertEqual(MTTmuxHistory.tidy("\n\n"), "")
+  }
+
+  /// 目印だけの出力は「セッションが無い」。本文に目印の文字があっても履歴として扱う
+  func testParseDetectsMissingSession() throws {
+    XCTAssertThrowsError(try MTTmuxHistory.parse("__MT_NO_SESSION__\n", sessionName: "main"))
+    XCTAssertEqual(try MTTmuxHistory.parse("echo __MT_NO_SESSION__\nok\n", sessionName: "main"),
+                   "echo __MT_NO_SESSION__\nok")
+  }
+}

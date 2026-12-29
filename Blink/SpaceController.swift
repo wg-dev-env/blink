@@ -901,6 +901,7 @@ Please go to your subscriptions and cancel one of them!
       onDisconnect: { [weak self] in self?._mtCloseCurrentTab() },
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
       onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
+      onHistory: { [weak self] in self?._mtShowHistoryForCurrent() },
       // サイドバーがある iPad / Mac では歯車をサイドバー側に出すので、タブバーには出さない
       showSettings: !_mtSupportsSidebar,
       // サイドバーがある機種だけ、タブバー左端に開閉ボタンを出す（指だけで左メニューを隠せる）
@@ -1406,7 +1407,8 @@ Please go to your subscriptions and cancel one of them!
       onSFTP: { [weak self] in self?._mtShowSFTPForCurrent() },
       onDisconnect: { [weak self] in self?._mtCloseCurrentTab() },
       onCommandLibrary: { [weak self] in self?._mtShowCommandLibrary() },
-      onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() }
+      onShortcuts: { [weak self] in self?._mtShowShortcutsHelp() },
+      onHistory: { [weak self] in self?._mtShowHistoryForCurrent() }
     )
     let host = UIHostingController(rootView: view)
     host.view.backgroundColor = .clear
@@ -1877,6 +1879,27 @@ Please go to your subscriptions and cancel one of them!
   private func _mtCloseCurrentTab() {
     guard let key = _currentKey else { return }
     _mtCloseSession(key)
+  }
+
+  /// 表示中のタブの tmux の履歴を、iOS のテキスト画面で開く（…メニュー）。
+  ///
+  /// Mosh は見えている画面しか送らないので、過去の出力はサーバーの tmux から取る。
+  /// tmux につないでいないタブ（ローカル・tmux 無しの接続）には取り先が無いので一言出す。
+  private func _mtShowHistoryForCurrent() {
+    guard let key = _currentKey,
+          let alias = MTHostContext.shared.alias(for: key),
+          let tmuxName = MTTmuxSession.shared.name(for: key) else {
+      _mtToast("画面の履歴は tmux のタブでだけ使えます")
+      return
+    }
+    // 二重提示を避ける（連打対策）
+    if presentedViewController is UIHostingController<MTTmuxHistoryView> { return }
+    let vc = UIHostingController(rootView: MTTmuxHistoryView(alias: alias, sessionName: tmuxName))
+    // この画面の地は端末と同じテーマの背景色。題名やボタンの明暗は iOS の外観設定ではなく
+    // テーマの地に合わせる（合わせないと、暗い地に黒い題名になって読めない）
+    vc.overrideUserInterfaceStyle = MTThemeStore.shared.currentTheme.isLight ? .light : .dark
+    vc.modalPresentationStyle = .pageSheet
+    _mtPresentSheet(vc)
   }
 
   /// SFTP ファイルブラウザ（S16）を presented sheet で開く
