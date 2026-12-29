@@ -50,7 +50,6 @@ import Foundation
 \u{1B}[30;48;5;45m Type \u{1B}[0m\u{1B}[38;5;45m\u{1B}[0m
 ssh, mosh - Connect to remote
 code - Code session
-build - Build dev environments
 config - Hosts, keys, keyboard, etc...
 <tab> - Display list of commands
 help - Quick help
