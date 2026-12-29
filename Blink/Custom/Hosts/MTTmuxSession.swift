@@ -115,6 +115,13 @@ final class MTTmuxSession: ObservableObject {
     return base
   }
 
+  /// ホストをタップしたときに開く tmux セッションの名前（06 §5.1）。
+  /// このウィンドウにそのホストのタブが無ければ `last`（最後に使った名前）へ戻る。
+  /// すでに開いていれば、開いていない最小の名前（`base` → `base-2` …）で別に開く
+  static func nameForHostTap(base: String, last: String, open: Set<String>) -> String {
+    open.isEmpty ? last : suggestNewName(base: base, existing: open)
+  }
+
   /// 新しく作るセッションの名前の候補。`existing`（サーバーにある名前）と重ならない最小のもの
   /// （`base` → `base-2` → `base-3` …）
   static func suggestNewName(base: String, existing: Set<String>) -> String {

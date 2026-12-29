@@ -89,6 +89,15 @@ class MTTmuxSessionNameTests: XCTestCase {
     XCTAssertNil(MTTmuxSession.shared.lastName(forAlias: alias))
   }
 
+  /// ホストのタップ：タブが無ければ最後のセッションへ戻り、開いていれば別のセッションを開く
+  func testNameForHostTap() {
+    XCTAssertEqual(MTTmuxSession.nameForHostTap(base: "main", last: "work", open: []), "work")
+    XCTAssertEqual(MTTmuxSession.nameForHostTap(base: "main", last: "main", open: ["main"]), "main-2")
+    XCTAssertEqual(MTTmuxSession.nameForHostTap(base: "main", last: "main-2", open: ["main", "main-2"]), "main-3")
+    // 既定の名前を開いていなければ、そこを使う
+    XCTAssertEqual(MTTmuxSession.nameForHostTap(base: "main", last: "work", open: ["work"]), "main")
+  }
+
   /// サーバーから消したセッションは、行き先として覚えたままにしない
   func testForgetLastName() {
     let alias = "test-host-\(UUID().uuidString)"
