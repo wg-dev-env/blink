@@ -310,23 +310,6 @@
 		D218069C25CC27C100B98902 /* AppKitBridge.bundle in Embed PlugIns */ = {isa = PBXBuildFile; fileRef = D218068725CC277900B98902 /* AppKitBridge.bundle */; platformFilter = maccatalyst; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D218072725CD499C00B98902 /* LibSSH.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D2334EC425C1C04700385378 /* LibSSH.xcframework */; };
 		D218073825CD4AF400B98902 /* openssl.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D2F64C9425CA99AD00F2225D /* openssl.xcframework */; };
-		D21A3FD721943BE200269705 /* dark-settings-ipad-29pt.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FC621943BE200269705 /* dark-settings-ipad-29pt.png */; };
-		D21A3FD821943BE200269705 /* dark-notification-ipad-20pt.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FC721943BE200269705 /* dark-notification-ipad-20pt.png */; };
-		D21A3FD921943BE200269705 /* dark-settings-iphone-29pt@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FC821943BE200269705 /* dark-settings-iphone-29pt@3x.png */; };
-		D21A3FDA21943BE200269705 /* dark-app-iphone-60pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FC921943BE200269705 /* dark-app-iphone-60pt@2x.png */; };
-		D21A3FDB21943BE200269705 /* dark-settings-ipad-29pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCA21943BE200269705 /* dark-settings-ipad-29pt@2x.png */; };
-		D21A3FDC21943BE200269705 /* dark-app-iphone-60pt@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCB21943BE200269705 /* dark-app-iphone-60pt@3x.png */; };
-		D21A3FDD21943BE200269705 /* dark-settings-iphone-29pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCC21943BE200269705 /* dark-settings-iphone-29pt@2x.png */; };
-		D21A3FDE21943BE200269705 /* dark-app-ipad-76pt.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCD21943BE200269705 /* dark-app-ipad-76pt.png */; };
-		D21A3FDF21943BE200269705 /* dark-app-ipad-pro-83.5pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCE21943BE200269705 /* dark-app-ipad-pro-83.5pt@2x.png */; };
-		D21A3FE021943BE200269705 /* dark-notification-iphone-20pt@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FCF21943BE200269705 /* dark-notification-iphone-20pt@3x.png */; };
-		D21A3FE121943BE200269705 /* dark-notification-iphone-20pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD021943BE200269705 /* dark-notification-iphone-20pt@2x.png */; };
-		D21A3FE221943BE200269705 /* dark-spotlight-ipad-40pt.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD121943BE200269705 /* dark-spotlight-ipad-40pt.png */; };
-		D21A3FE321943BE200269705 /* dark-notification-ipad-20pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD221943BE200269705 /* dark-notification-ipad-20pt@2x.png */; };
-		D21A3FE421943BE200269705 /* dark-spotlight-ipad-40pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD321943BE200269705 /* dark-spotlight-ipad-40pt@2x.png */; };
-		D21A3FE521943BE200269705 /* dark-spotlight-iphone-40pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD421943BE200269705 /* dark-spotlight-iphone-40pt@2x.png */; };
-		D21A3FE621943BE200269705 /* dark-spotlight-iphone-40pt@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD521943BE200269705 /* dark-spotlight-iphone-40pt@3x.png */; };
-		D21A3FE721943BE200269705 /* dark-app-ipad-76pt@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D21A3FD621943BE200269705 /* dark-app-ipad-76pt@2x.png */; };
 		D21DEE41260C9A3D00D8E640 /* ImportKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21DEE40260C9A3D00D8E640 /* ImportKeyView.swift */; };
 		D21DEE46260CB03900D8E640 /* PassphraseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21DEE45260CB03900D8E640 /* PassphraseView.swift */; };
 		D21DEE4A260DD3FE00D8E640 /* NewSEKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21DEE49260DD3FE00D8E640 /* NewSEKeyView.swift */; };
@@ -1114,23 +1097,6 @@
 		D218068925CC277900B98902 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D218069325CC27AC00B98902 /* AppBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppBridge.h; sourceTree = "<group>"; };
 		D218069425CC27AC00B98902 /* AppBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppBridge.m; sourceTree = "<group>"; };
-		D21A3FC621943BE200269705 /* dark-settings-ipad-29pt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-settings-ipad-29pt.png"; sourceTree = "<group>"; };
-		D21A3FC721943BE200269705 /* dark-notification-ipad-20pt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-notification-ipad-20pt.png"; sourceTree = "<group>"; };
-		D21A3FC821943BE200269705 /* dark-settings-iphone-29pt@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-settings-iphone-29pt@3x.png"; sourceTree = "<group>"; };
-		D21A3FC921943BE200269705 /* dark-app-iphone-60pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-app-iphone-60pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FCA21943BE200269705 /* dark-settings-ipad-29pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-settings-ipad-29pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FCB21943BE200269705 /* dark-app-iphone-60pt@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-app-iphone-60pt@3x.png"; sourceTree = "<group>"; };
-		D21A3FCC21943BE200269705 /* dark-settings-iphone-29pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-settings-iphone-29pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FCD21943BE200269705 /* dark-app-ipad-76pt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-app-ipad-76pt.png"; sourceTree = "<group>"; };
-		D21A3FCE21943BE200269705 /* dark-app-ipad-pro-83.5pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-app-ipad-pro-83.5pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FCF21943BE200269705 /* dark-notification-iphone-20pt@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-notification-iphone-20pt@3x.png"; sourceTree = "<group>"; };
-		D21A3FD021943BE200269705 /* dark-notification-iphone-20pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-notification-iphone-20pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FD121943BE200269705 /* dark-spotlight-ipad-40pt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-spotlight-ipad-40pt.png"; sourceTree = "<group>"; };
-		D21A3FD221943BE200269705 /* dark-notification-ipad-20pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-notification-ipad-20pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FD321943BE200269705 /* dark-spotlight-ipad-40pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-spotlight-ipad-40pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FD421943BE200269705 /* dark-spotlight-iphone-40pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-spotlight-iphone-40pt@2x.png"; sourceTree = "<group>"; };
-		D21A3FD521943BE200269705 /* dark-spotlight-iphone-40pt@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-spotlight-iphone-40pt@3x.png"; sourceTree = "<group>"; };
-		D21A3FD621943BE200269705 /* dark-app-ipad-76pt@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "dark-app-ipad-76pt@2x.png"; sourceTree = "<group>"; };
 		D21DEE40260C9A3D00D8E640 /* ImportKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportKeyView.swift; sourceTree = "<group>"; };
 		D21DEE45260CB03900D8E640 /* PassphraseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassphraseView.swift; sourceTree = "<group>"; };
 		D21DEE49260DD3FE00D8E640 /* NewSEKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSEKeyView.swift; sourceTree = "<group>"; };
@@ -1622,7 +1588,6 @@
 			isa = PBXGroup;
 			children = (
 				D2E670112A2DB83200DEC4ED /* AppFont */,
-				D21A3FC521943BE200269705 /* DarkAppIcon */,
 				D29FE548208DC860004679D0 /* commandDictionary.plist */,
 				D2C21F3220FCD6CD00F125E0 /* blinkCommandsDictionary.plist */,
 				D29FE549208DC860004679D0 /* extraCommandsDictionary.plist */,
@@ -2325,30 +2290,6 @@
 			);
 			path = AppKitBridge;
 			sourceTree = "<group>";
-		};
-		D21A3FC521943BE200269705 /* DarkAppIcon */ = {
-			isa = PBXGroup;
-			children = (
-				D21A3FC621943BE200269705 /* dark-settings-ipad-29pt.png */,
-				D21A3FC721943BE200269705 /* dark-notification-ipad-20pt.png */,
-				D21A3FC821943BE200269705 /* dark-settings-iphone-29pt@3x.png */,
-				D21A3FC921943BE200269705 /* dark-app-iphone-60pt@2x.png */,
-				D21A3FCA21943BE200269705 /* dark-settings-ipad-29pt@2x.png */,
-				D21A3FCB21943BE200269705 /* dark-app-iphone-60pt@3x.png */,
-				D21A3FCC21943BE200269705 /* dark-settings-iphone-29pt@2x.png */,
-				D21A3FCD21943BE200269705 /* dark-app-ipad-76pt.png */,
-				D21A3FCE21943BE200269705 /* dark-app-ipad-pro-83.5pt@2x.png */,
-				D21A3FCF21943BE200269705 /* dark-notification-iphone-20pt@3x.png */,
-				D21A3FD021943BE200269705 /* dark-notification-iphone-20pt@2x.png */,
-				D21A3FD121943BE200269705 /* dark-spotlight-ipad-40pt.png */,
-				D21A3FD221943BE200269705 /* dark-notification-ipad-20pt@2x.png */,
-				D21A3FD321943BE200269705 /* dark-spotlight-ipad-40pt@2x.png */,
-				D21A3FD421943BE200269705 /* dark-spotlight-iphone-40pt@2x.png */,
-				D21A3FD521943BE200269705 /* dark-spotlight-iphone-40pt@3x.png */,
-				D21A3FD621943BE200269705 /* dark-app-ipad-76pt@2x.png */,
-			);
-			path = DarkAppIcon;
-			sourceTree = SOURCE_ROOT;
 		};
 		D22277CF2A26115300D4C708 /* BlinkSnippets */ = {
 			isa = PBXGroup;
@@ -3430,11 +3371,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1F0A00000000000000000A22 /* PrivacyInfo.xcprivacy in Resources */,
-				D21A3FE321943BE200269705 /* dark-notification-ipad-20pt@2x.png in Resources */,
 				07E3AED31D919272007BC086 /* css in Resources */,
-				D21A3FDD21943BE200269705 /* dark-settings-iphone-29pt@2x.png in Resources */,
-				D21A3FDF21943BE200269705 /* dark-app-ipad-pro-83.5pt@2x.png in Resources */,
-				D21A3FDE21943BE200269705 /* dark-app-ipad-76pt.png in Resources */,
 				D2F30EAD205009CD008C5F35 /* base64js.min.js in Resources */,
 				D29FE54A208DC860004679D0 /* commandDictionary.plist in Resources */,
 				D2BB5E142A1F718300BB0520 /* app-font-bold.ttf in Resources */,
@@ -3447,39 +3384,26 @@
 				4D540001000000000000B015 /* OFL-IBMPlexSansJP.txt in Resources */,
 				4D540001000000000000B016 /* OFL-JetBrainsMono.txt in Resources */,
 				4D540001000000000000B017 /* COPYING in Resources */,
-				D21A3FD821943BE200269705 /* dark-notification-ipad-20pt.png in Resources */,
 				C94437601D831CD30096F84E /* Themes in Resources */,
 				D29FE54B208DC860004679D0 /* extraCommandsDictionary.plist in Resources */,
-				D21A3FD921943BE200269705 /* dark-settings-iphone-29pt@3x.png in Resources */,
-				D21A3FE021943BE200269705 /* dark-notification-iphone-20pt@3x.png in Resources */,
 				07E4C5211C935E28000C571A /* Media.xcassets in Resources */,
 				0732F04D1D062B9A00AB5438 /* locales.bundle in Resources */,
-				D21A3FE221943BE200269705 /* dark-spotlight-ipad-40pt.png in Resources */,
-				D21A3FD721943BE200269705 /* dark-settings-ipad-29pt.png in Resources */,
-				D21A3FE421943BE200269705 /* dark-spotlight-ipad-40pt@2x.png in Resources */,
 				07E3AECD1D9191B4007BC086 /* about.html in Resources */,
 				0716B5741CFFAB9300268B5B /* LaunchScreen.storyboard in Resources */,
 				85A34307200A837A009324F1 /* webfontloader.js in Resources */,
 				D2BB5E152A1F718300BB0520 /* app-font-regular.ttf in Resources */,
-				D21A3FE121943BE200269705 /* dark-notification-iphone-20pt@2x.png in Resources */,
 				D2C21F3920FCD7B800F125E0 /* blinkCommandsDictionary.plist in Resources */,
 				D266A9DA27295ECE00C85EED /* blink-uio.min.js in Resources */,
 				D2496F412003941B00E75FE9 /* term.js in Resources */,
-				D21A3FE621943BE200269705 /* dark-spotlight-iphone-40pt@3x.png in Resources */,
-				D21A3FDA21943BE200269705 /* dark-app-iphone-60pt@2x.png in Resources */,
-				D21A3FDC21943BE200269705 /* dark-app-iphone-60pt@3x.png in Resources */,
-				D21A3FE521943BE200269705 /* dark-spotlight-iphone-40pt@2x.png in Resources */,
 				C94437651D838ABF0096F84E /* Fonts in Resources */,
 				D29392B72004D785001FB2AA /* hterm_all.patches.js in Resources */,
 				D2094662204D3FC5003C4F72 /* cacert.pem in Resources */,
 				85A34309200A8FAF009324F1 /* term.css in Resources */,
 				0732F04E1D062B9A00AB5438 /* term.html in Resources */,
 				07E3AED11D9191B4007BC086 /* blink.png in Resources */,
-				D21A3FE721943BE200269705 /* dark-app-ipad-76pt@2x.png in Resources */,
 				BDE84C3C2BAE335100457391 /* vim in Resources */,
 				C9B2E02F1D6B612400B89F69 /* Settings.storyboard in Resources */,
 				D2496F3F20038B3300E75FE9 /* hterm_all.min.js in Resources */,
-				D21A3FDB21943BE200269705 /* dark-settings-ipad-29pt@2x.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

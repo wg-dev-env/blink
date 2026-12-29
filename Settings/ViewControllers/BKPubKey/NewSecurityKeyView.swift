@@ -77,7 +77,7 @@ struct NewSecurityKeyView: View {
 
       Section(
         header: Text("INFORMATION"),
-        footer: Text("Use Secure Keys to authenticate using specialized hardware, like Yubikey or the Titan key. Blink uses the new Web Authentication standard, which may not be supported by all servers.\nFor more information, visit [docs.blink.sh](https://docs.blink.sh/advanced/webauthn).")
+        footer: Text("Use Secure Keys to authenticate using specialized hardware, like Yubikey or the Titan key. This app uses the new Web Authentication standard, which may not be supported by all servers.")
       ) { }
     }
     .listStyle(GroupedListStyle())

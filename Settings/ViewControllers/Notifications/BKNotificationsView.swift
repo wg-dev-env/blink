@@ -81,7 +81,7 @@ fileprivate enum BKNotifications: CaseIterable {
 struct NotifyNotificationsView: View {
   var body: some View {
     VStack(alignment: .leading) {
-      Text("Blink supports standard OSC sequences & iTerm2 growl notifications. Some OSC sequences might not be supported in Mosh. Persist your connections using the geo command to receive notifications in the background after a while.\n\nExamples (tap to copy & use them on a SSH connection):")
+      Text("This app supports standard OSC sequences & iTerm2 growl notifications. Some OSC sequences might not be supported in Mosh. Persist your connections using the geo command to receive notifications in the background after a while.\n\nExamples (tap to copy & use them on a SSH connection):")
       
       ForEach(BKNotifications.allCases, id: \.self) { notification in
         

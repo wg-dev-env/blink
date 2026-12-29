@@ -321,7 +321,7 @@ struct KeyListView: View {
               }
             }
           } footer: {
-            Text("For security reasons, Blink stores Private Keys within protected areas of your device, ensuring their exclusion from iCloud sync and iCloud backups.")
+            Text("For security reasons, this app stores Private Keys within protected areas of your device, ensuring their exclusion from iCloud sync and iCloud backups.")
           }.textCase(nil)
         }
       }
