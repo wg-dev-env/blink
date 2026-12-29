@@ -86,9 +86,12 @@ struct MTTmuxPickerView: View {
       List {
         Section {
           Button {
-            // 名前を付けて作る。候補はサーバーに無い最小の名前（main → main-2 …）
+            // 名前を付けて作る。候補はサーバーにも、開いているタブにも無い最小の名前
+            // （main → main-2 …）。一覧を取得できなかったときは `sessions` が空なので、
+            // サーバーの名前だけを見ると候補が開いているタブの名前（main）になり、
+            // 「作成」を押しても新しく作られず、そのタブへ戻るだけになっていた
             newName = MTTmuxSession.suggestNewName(
-              base: baseName, existing: Set(sessions.map(\.name)))
+              base: baseName, existing: Set(sessions.map(\.name)).union(openNames))
             namingNew = true
           } label: {
             Label("新しいセッションを作成", systemImage: "plus.circle")
