@@ -130,8 +130,18 @@ public extension EncodedStateBacked {
 }
 
 @objc class MCPParams: NSObject, NSSecureCoding, BKSessionParamsSnapshotting {
-  @objc var childSessionType: String? = nil
-  @objc var childSessionParams: BKSessionParams?
+  /// この 2 つも、コマンドキューが書き（mosh / ssh の開始時）、メインスレッドが保存のときに読む。
+  /// 下の `_lock` で直列化する
+  @objc var childSessionType: String? {
+    get { _lock.lock(); defer { _lock.unlock() }; return _childSessionType }
+    set { _lock.lock(); _childSessionType = newValue; _lock.unlock() }
+  }
+  private var _childSessionType: String? = nil
+  @objc var childSessionParams: BKSessionParams? {
+    get { _lock.lock(); defer { _lock.unlock() }; return _childSessionParams }
+    set { _lock.lock(); _childSessionParams = newValue; _lock.unlock() }
+  }
+  private var _childSessionParams: BKSessionParams? = nil
 
   /// Command to run when the session bootstraps. Ephemeral — not encoded.
   /// Consumed once inside `MCPSession.executeWithArgs:`.

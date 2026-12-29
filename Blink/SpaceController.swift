@@ -1773,9 +1773,16 @@ Please go to your subscriptions and cancel one of them!
       title: "このタブをつなぎ直しますか？",
       message: "tmux「\(tmuxName)」へつなぎ直します。サーバーの作業は残ります。このタブの送信待ちの下書きと画面の履歴は消えます。",
       preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel))
+    // この確認は、接続シートや一覧が閉じた直後（dismiss の completion の中）に出ることがある。
+    // そのときは `presentedViewController` がこのアラートになっているので、シート用に立てた
+    // 入力ブロックを降ろす処理（`dismiss` の override）が飛ばされる。アラートは自分で閉じる
+    // ので override も通らない。キャンセルで戻ったタブに打てなくなるため、ここで降ろす
+    alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel) { [weak self] _ in
+      self?._refocusCurrentTermSoon()
+    })
     alert.addAction(UIAlertAction(title: "つなぎ直す", style: .default) { [weak self] _ in
       self?._mtReconnectTab(key, command: command)
+      self?._refocusCurrentTermSoon()
     })
     present(alert, animated: true)
   }
@@ -2397,13 +2404,20 @@ extension SpaceController {
     }
     guard
       let alias,
-      words.first == "mosh",          // mosh のみ（SSH は ssh_config 側で別対応）
       let host = BKHosts.withHost(alias),
       host.tmuxAutoAttach?.boolValue == true
     else {
       return (command, nil)
     }
     let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
+    // SSH は ssh_config の RemoteCommand（`TmuxAutoAttach.sshConfigEntries`）がホスト設定の
+    // 名前で tmux へ入るので、コマンドは変えない。入る先の名前だけ記録する。記録が無いと、
+    // tmux につないでいるのにタブ名・履歴・削除・「開いています」が効かなかった。
+    // オプションやコマンドを付けた形（`ssh -p … host cmd`）は行き先が変わりうるので対象外
+    if words == ["ssh", alias] {
+      return (command, base)
+    }
+    guard words.first == "mosh" else { return (command, nil) }
     let name = MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base)
     return ("\(command) -- tmux new -A -s \(name)", name)
   }
