@@ -58,6 +58,9 @@ extension KBLayout {
       .key(.tab,  traits: .default - .cmdOn),
       .arrows(traits: .default - .cmdOff),
     ], [
+      // MoshTerm: Shift+Tab と tmux prefix を 1 タップで（記号の並びの先頭）
+      .key(.shiftTab,   traits: .default - .cmdOn),
+      .key(.tmuxPrefix, traits: .default - .cmdOn),
       .vertical2("`", "~",  traits: .default - .cmdOn),
       .vertical2("@", "#",  traits: .default - .cmdOn),
       .vertical2("$", "^",  traits: .default - .cmdOn),
@@ -162,6 +165,9 @@ extension KBLayout {
      .arrows(traits: .default - .cmdOff),
    ], [
      .key(.tab,  traits: .default - .cmdOn),
+     // MoshTerm: Shift+Tab と tmux prefix を 1 タップで
+     .key(.shiftTab,   traits: .default - .cmdOn),
+     .key(.tmuxPrefix, traits: .default - .cmdOn),
      ] + _iPad_9_7_middle(lang: lang) + [
      //
      .vertical2("<", "*", traits: .default - .cmdOff),
@@ -247,6 +253,9 @@ extension KBLayout {
       .arrows(traits: .default - .cmdOff),
     ], [
       .key(.tab,  traits: .default - .cmdOn),
+      // MoshTerm: Shift+Tab と tmux prefix を 1 タップで
+      .key(.shiftTab,   traits: .default - .cmdOn),
+      .key(.tmuxPrefix, traits: .default - .cmdOn),
       ] + _iPad_10_5_middle(lang: lang) + [
       //
       .vertical2("<", "*", traits: .default - .cmdOff),
@@ -328,7 +337,11 @@ extension KBLayout {
       .key(  .ctrl,  traits: .defaultSuggestionsOnly),
       .icon(  .alt,  traits: .defaultSuggestionsOnly),
       .arrows(traits: .default - .cmdOff),
-    ], _iPad_11_middle(lang: lang) + [
+    ], [
+      // MoshTerm: Shift+Tab と tmux prefix を 1 タップで
+      .key(.shiftTab,   traits: .default - .cmdOn),
+      .key(.tmuxPrefix, traits: .default - .cmdOn),
+    ] + _iPad_11_middle(lang: lang) + [
       //
       .vertical2("<", "*", traits: .default - .cmdOff),
       .vertical2(">", "\"", traits: .default - .cmdOff),
@@ -411,7 +424,11 @@ extension KBLayout {
       .wideKey(.esc,  traits: .defaultSuggestionsOnly),
       .wideKey(.ctrl, traits: .defaultSuggestionsOnly),
       .wideKey(.alt,  traits: .defaultSuggestionsOnly),
-    ], _iPad_12_9_middle(lang: lang) + [
+    ], [
+      // MoshTerm: Shift+Tab と tmux prefix を 1 タップで
+      .key(.shiftTab,   traits: .default - .cmdOn),
+      .key(.tmuxPrefix, traits: .default - .cmdOn),
+    ] + _iPad_12_9_middle(lang: lang) + [
       // -
       .vertical2("<", "*", traits: .default - .cmdOff),
       .vertical2(">", "\"", traits: .default - .cmdOff),

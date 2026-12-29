@@ -81,6 +81,10 @@ enum KBKeyValue: Hashable, Identifiable, Codable {
   case copy
   case paste
   case hideKB
+  /// MoshTerm: Shift+Tab（Claude Code のモード切り替えなど）。iOS のキーボードには無い
+  case shiftTab
+  /// MoshTerm: tmux の prefix（設定で選んだキー。既定 Ctrl+B）
+  case tmuxPrefix
   case text(value: String)
   case f(Int8)
   
@@ -98,6 +102,8 @@ enum KBKeyValue: Hashable, Identifiable, Codable {
     case .copy:   return "copy"
     case .paste:  return "paste"
     case .hideKB: return "hideKB"
+    case .shiftTab: return "shiftTab"
+    case .tmuxPrefix: return "tmuxPrefix"
     case .text(let value): return value
     case .f(let value): return "F\(value)"
     }
@@ -161,6 +167,8 @@ enum KBKeyValue: Hashable, Identifiable, Codable {
     case .tab: return "Tab"
     case .up: return "Up"
     case .hideKB: return "Hide Keyboard"
+    case .shiftTab: return "Shift Tab"
+    case .tmuxPrefix: return "tmux prefix"
     case .text(let value): return value
     case .f(let value): return "F\(value)"
     }
@@ -204,6 +212,10 @@ enum KBKeyValue: Hashable, Identifiable, Codable {
     case .copy:   return "doc.on.doc"
     case .paste:  return "doc.on.clipboard"
     case .hideKB: return "keyboard.chevron.compact.down"
+    // Tab（右向き）の左右反対
+    case .shiftTab:   return "arrow.left.to.line.alt"
+    // 画面の分割＝tmux
+    case .tmuxPrefix: return "rectangle.split.2x1"
     default:      return nil
     }
   }
@@ -219,7 +231,18 @@ enum KBKeyValue: Hashable, Identifiable, Codable {
   }
   
   static var specials: [Self] {
-    [.cmd, .alt, .ctrl, .esc, .tab, .left, .right, .up, .down, .copy, .paste, .hideKB]
+    [.cmd, .alt, .ctrl, .esc, .tab, .left, .right, .up, .down, .copy, .paste, .hideKB,
+     .shiftTab, .tmuxPrefix]
+  }
+
+  /// MoshTerm: キーの組み合わせとしてではなく、決まった文字列をそのまま端末へ送るキー。
+  /// キー列の Ctrl・Alt の状態は見ない（押していても同じものを送る）
+  var directOutput: String? {
+    switch self {
+    case .shiftTab: return "\u{1B}[Z"
+    case .tmuxPrefix: return MTTmuxPrefix.current.sequence
+    default: return nil
+    }
   }
   
   var isModifier: Bool {

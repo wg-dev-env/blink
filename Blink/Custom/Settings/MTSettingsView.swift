@@ -38,6 +38,7 @@ struct MTSettingsView: View {
   @ObservedObject private var shield = MTShieldCenter.shared
   // S17: 接続時に tmux セッションピッカーを出すか（既定 ON。OFF＝即接続）
   @AppStorage("MTTmuxPickerEnabled") private var tmuxPickerEnabled = false
+  @AppStorage(MTTmuxPrefix.defaultsKey) private var tmuxPrefix = MTTmuxPrefix.ctrlB.rawValue
   // S24: かな漢字変換をどちらで行うか（既定: iOS。オプトイン — 無自覚に azooKey になる事故を防ぐ）
   @AppStorage(MTKanaIME.engineDefaultsKey) private var kanaEngine = MTKanaIME.Engine.system.rawValue
 
@@ -113,6 +114,17 @@ struct MTSettingsView: View {
         Text("tmux")
       } footer: {
         Text("OFF（既定）では、ホストをタップすると前回使った tmux セッションへそのまま戻ります。ON にすると、接続のたびにサーバーのセッション一覧から選びます。OFF のままでも、ホストの長押し「セッションを選ぶ…」で一覧を出せます。")
+      }
+
+      // 4.6 キー列の tmux prefix キー
+      Section {
+        Picker("prefix キー", selection: $tmuxPrefix) {
+          ForEach(MTTmuxPrefix.allCases) { prefix in
+            Text(prefix.title).tag(prefix.rawValue)
+          }
+        }
+      } footer: {
+        Text("キーボードの上のキー列にある tmux のキー（画面を分割した絵）が送るキーです。接続先の tmux の prefix と合わせてください（tmux の既定は Ctrl+B）。その左の矢印のキーは Shift+Tab を送ります。")
       }
 
       // 5. 同期と通知（エンタイトルメント復活まで無効）

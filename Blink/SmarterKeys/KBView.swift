@@ -441,6 +441,13 @@ extension KBView: KBKeyViewDelegate {
       return
     }
 
+    // MoshTerm: 決まった文字列を送るキー（Shift+Tab・tmux prefix）。
+    // 打鍵と同じ入口（onOut）へ渡すので、安全機能・かな変換・圏外ドラフトがそのまま効く
+    if let output = value.directOutput {
+      keyInput.onOut(output)
+      return
+    }
+
     let keyCode = value.keyCode
     var keyId = keyCode.id
     keyId += ":\(value.text)"

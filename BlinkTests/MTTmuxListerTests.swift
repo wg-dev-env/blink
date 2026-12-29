@@ -199,3 +199,48 @@ final class MTImageUploadTests: XCTestCase {
     XCTAssertEqual(Array(jpeg.data.prefix(2)), [0xFF, 0xD8])
   }
 }
+
+final class MTKeyRowAgentKeysTests: XCTestCase {
+  /// Ctrl+英字は文字コードの下位 5 ビット、Ctrl+Space は NUL
+  func testPrefixSequence() {
+    XCTAssertEqual(MTTmuxPrefix.ctrlB.sequence, "\u{02}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlA.sequence, "\u{01}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlS.sequence, "\u{13}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlQ.sequence, "\u{11}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlT.sequence, "\u{14}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlSpace.sequence, "\u{00}")
+    XCTAssertEqual(MTTmuxPrefix.ctrlB.title, "Ctrl+B")
+    XCTAssertEqual(MTTmuxPrefix.ctrlSpace.title, "Ctrl+Space")
+  }
+
+  /// 未設定・知らない値は既定の Ctrl+B
+  func testPrefixFallsBackToCtrlB() {
+    XCTAssertEqual(MTTmuxPrefix.value(for: nil), .ctrlB)
+    XCTAssertEqual(MTTmuxPrefix.value(for: "zzz"), .ctrlB)
+    XCTAssertEqual(MTTmuxPrefix.value(for: "a"), .ctrlA)
+  }
+
+  /// Shift+Tab は ESC [ Z。ほかのキーは従来の経路のまま（決まった文字列を持たない）
+  func testDirectOutput() {
+    XCTAssertEqual(KBKeyValue.shiftTab.directOutput, "\u{1B}[Z")
+    XCTAssertNil(KBKeyValue.tab.directOutput)
+    XCTAssertNil(KBKeyValue.esc.directOutput)
+    XCTAssertNil(KBKeyValue.text(value: "a").directOutput)
+  }
+
+  /// どの機種のキー列にも 2 つのキーがあり、保存形式（Codable）でも往復できる
+  func testLayoutsContainAgentKeys() throws {
+    let layouts: [KBLayout] = [.iPhone(lang: "en-US"), .iPad_9_7(lang: "en-US"),
+                               .iPad_10_5(lang: "en-US"), .iPad_11(lang: "en-US"),
+                               .iPad_12_9(lang: "en-US"), .iPad_12_9(lang: "ja-JP")]
+    for layout in layouts {
+      let ids = layout.middle.map(\.id)
+      XCTAssertEqual(ids.filter { $0.contains("shiftTab") }.count, 1)
+      XCTAssertEqual(ids.filter { $0.contains("tmuxPrefix") }.count, 1)
+    }
+    for value in [KBKeyValue.shiftTab, .tmuxPrefix] {
+      let data = try JSONEncoder().encode(value)
+      XCTAssertEqual(try JSONDecoder().decode(KBKeyValue.self, from: data), value)
+    }
+  }
+}
