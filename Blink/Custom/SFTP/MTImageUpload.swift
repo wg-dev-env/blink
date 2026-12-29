@@ -64,7 +64,10 @@ enum MTImageUpload {
   /// PNG にして上限以下ならそのまま。超えるなら長辺を縮めて JPEG にする。
   /// スクリーンショットは PNG のまま（文字が潰れない）、写真は JPEG になる
   static func encode(_ image: UIImage, pngLimit: Int = pngLimit) throws -> Payload {
-    if let png = image.pngData(), png.count <= pngLimit {
+    // PNG のまま送るのは、向きが「上」の画像だけ。`pngData()` は向きの情報を書き出さないので、
+    // 向き付きの写真（カメラで撮ったもの）を PNG にすると横倒しで届く。向き付きは下の描き直し
+    // （向きを反映する）へ回す。スクリーンショットは向きが「上」なので従来どおり PNG
+    if image.imageOrientation == .up, let png = image.pngData(), png.count <= pngLimit {
       return Payload(data: png, fileExtension: "png")
     }
     let target = fittedSize(image.size.applying(.init(scaleX: image.scale, y: image.scale)))

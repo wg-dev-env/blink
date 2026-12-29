@@ -196,6 +196,30 @@ final class MTImageUploadTests: XCTestCase {
                    CGSize(width: 800, height: 600))
   }
 
+  /// 向き付きの画像（カメラの写真）は小さくても PNG にしない。PNG は向きを持てず横倒しになる。
+  /// 描き直した結果は、見た目どおりの縦横になる
+  func testEncodeKeepsOrientation() throws {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let landscape = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 20), format: format).image { ctx in
+      UIColor.red.setFill()
+      ctx.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+    }
+    let cg = try XCTUnwrap(landscape.cgImage)
+    // 横長の画素を「右に 90 度」の向きで持つ＝見た目は縦長（20×40）
+    let rotated = UIImage(cgImage: cg, scale: 1, orientation: .right)
+    XCTAssertEqual(rotated.size, CGSize(width: 20, height: 40))
+
+    let payload = try MTImageUpload.encode(rotated)
+    XCTAssertEqual(payload.fileExtension, "jpg")
+    let decoded = try XCTUnwrap(UIImage(data: payload.data))
+    XCTAssertEqual(decoded.imageOrientation, .up)
+    XCTAssertEqual(decoded.size, CGSize(width: 20, height: 40))
+
+    // 向きが「上」の小さい画像は、従来どおり PNG
+    XCTAssertEqual(try MTImageUpload.encode(landscape).fileExtension, "png")
+  }
+
   /// 上限以下なら PNG のまま、超えたら縮めて JPEG
   func testEncodeChoosesFormatBySize() throws {
     let image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { ctx in
