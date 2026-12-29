@@ -67,6 +67,14 @@ class MTTmuxSessionNameTests: XCTestCase {
     XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: ["main", "main-2", "main-4"]), "main-3")
   }
 
+  /// 一覧を取得できなかったとき（サーバーの名前が分からない）でも、開いているタブの名前は
+  /// 候補にしない。候補にすると「新しいセッションを作成」が開いているタブへ戻るだけになる
+  func testSuggestNewNameAvoidsOpenTabsWhenListFailed() {
+    let server: Set<String> = []          // 取得失敗
+    let open: Set<String> = ["main"]      // このウィンドウで開いている
+    XCTAssertEqual(MTTmuxSession.suggestNewName(base: "main", existing: server.union(open)), "main-2")
+  }
+
   /// ホストをタップしたときの行き先は、最後に使った名前。無ければホスト設定の名前
   func testNameToReturn() {
     let alias = "test-host-\(UUID().uuidString)"
