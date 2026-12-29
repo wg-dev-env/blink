@@ -77,4 +77,42 @@ class MTTmuxSessionNameTests: XCTestCase {
     MTTmuxSession.shared.noteLastName("bad name;rm", forAlias: alias)
     XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "main")
   }
+
+  /// サーバーから消したセッションは、行き先として覚えたままにしない
+  func testForgetLastName() {
+    let alias = "test-host-\(UUID().uuidString)"
+    MTTmuxSession.shared.noteLastName("work", forAlias: alias)
+    // 別の名前を消しても、覚えている行き先は変わらない
+    MTTmuxSession.shared.forgetLastName("other", forAlias: alias)
+    XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "work")
+    MTTmuxSession.shared.forgetLastName("work", forAlias: alias)
+    XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "main")
+  }
+
+  /// `.` 入りの名前は `tmux new -A -s` で戻れないので、接続コマンドに使わない
+  func testDotIsNotSafeInSessionName() {
+    XCTAssertTrue(TmuxAutoAttach.isSafeSessionName("main-2_a"))
+    XCTAssertFalse(TmuxAutoAttach.isSafeSessionName("my.proj"))
+    XCTAssertEqual(TmuxAutoAttach.sanitizedSessionName("my.proj"), TmuxAutoAttach.defaultSessionName)
+  }
+}
+
+/// 削除スクリプトの組み立て（サーバーでの動きは専用ソケットの tmux で別途実測）
+final class MTTmuxKillerTests: XCTestCase {
+  /// 名前を `-t` に渡さない。`-t '=a.b'` は `.` をペインの区切りと読み、消えていないのに
+  /// 「消えた」と判定していた
+  func testKillScriptDoesNotTargetByName() {
+    let script = MTTmuxKiller.killScript(sessionName: "a.b")
+    XCTAssertTrue(script.hasPrefix("n='a.b'; "))
+    XCTAssertFalse(script.contains("-t '"))
+    XCTAssertFalse(script.contains("has-session"))
+    XCTAssertTrue(script.contains("kill-session -t \"$i\""))
+    XCTAssertTrue(script.contains("grep -Fxq -e \"$n\""))
+  }
+
+  /// 名前の中の ' でシェルの引用が切れない
+  func testKillScriptEscapesSingleQuote() {
+    let script = MTTmuxKiller.killScript(sessionName: "a'b")
+    XCTAssertTrue(script.hasPrefix("n='a'\\''b'; "))
+  }
 }

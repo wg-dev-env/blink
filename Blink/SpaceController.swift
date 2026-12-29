@@ -1578,7 +1578,13 @@ Please go to your subscriptions and cancel one of them!
     Task { [weak self] in
       do {
         let gone = try await MTTmuxKiller.kill(alias: alias, sessionName: tmuxName)
-        if !gone {
+        if gone {
+          // 消したセッションを「最後に使ったセッション」として覚えたままにしない
+          // （次にホストをタップしたとき、同じ名前で作り直してしまう）
+          await MainActor.run {
+            MTTmuxSession.shared.forgetLastName(tmuxName, forAlias: alias)
+          }
+        } else {
           await MainActor.run {
             self?._mtToast("tmux「\(tmuxName)」を終了できませんでした（サーバーに残っています）")
           }
@@ -1679,6 +1685,16 @@ Please go to your subscriptions and cancel one of them!
       _mtShowTmuxPicker(alias: alias, kind: kind)
       return
     }
+    // いま見ているタブがこのホストの tmux セッションなら、行き先はそのセッション。
+    // 「最後に使った名前」はタブを開いたときにしか更新されないので、同じホストに 2 つ以上
+    // 開いていると、見ているタブと別のタブがつなぎ直しの対象になっていた。
+    if let current = _currentKey, _mtIsCurrentlyShown(current),
+       MTHostContext.shared.alias(for: current) == alias,
+       let shown = MTTmuxSession.shared.name(for: current),
+       TmuxAutoAttach.isSafeSessionName(shown) {
+      _mtOpenTmuxSessions(alias: alias, kind: kind, names: [shown])
+      return
+    }
     let base = TmuxAutoAttach.sanitizedSessionName(host.tmuxSessionName)
     let name = MTTmuxSession.shared.nameToReturn(forAlias: alias, base: base)
     _mtOpenTmuxSessions(alias: alias, kind: kind, names: [name])
@@ -1722,6 +1738,8 @@ Please go to your subscriptions and cancel one of them!
       onKilled: { [weak self] name in
         // 取りこぼし掃除：onWillKill で畳めなかったタブ（名前不一致等）があれば閉じる。
         self?._mtForgetKilledTmux(alias: alias, name: name)
+        // 消したセッションへ、次のタップで作り直して戻らないようにする
+        MTTmuxSession.shared.forgetLastName(name, forAlias: alias)
       })
     let content = UIHostingController(rootView: view)
     content.overrideUserInterfaceStyle = MTThemeStore.shared.overrideInterfaceStyle ?? .unspecified
@@ -1776,25 +1794,72 @@ Please go to your subscriptions and cancel one of them!
     let safe = names.filter { TmuxAutoAttach.isSafeSessionName($0) }
     guard !safe.isEmpty else { return }
     var target: UUID? = nil
+    // 新しくつながず、開いているタブを使ったか（最後に扱った名前について）
+    var reusedExisting = false
     for name in safe {
       // 「隠す」にしているタブは対象にしない（Face ID を通さずに表へ出さない）
       let hidden = MTSessionsStore.shared.hiddenKeys
       if let existing = _mtTabs(alias: alias, tmuxName: name).first(where: { !hidden.contains($0) }) {
+        // いま見ているタブのホストをもう一度選んだ＝そのタブが役に立っていない。
+        // 接続の途中で固まったタブや、サーバー側の mosh-server が消えた Mosh のタブは、
+        // 本当の exit が届かないので紐付けが残る。切り替えるだけにすると、何度タップしても
+        // 接続が始まらず、エラーも出ない（抜けるにはタブを閉じるしかなかった）。
+        // 同じ tmux セッションへつなぎ直す。生きているタブなら、同じ画面に戻るだけ。
+        if safe.count == 1, _mtIsCurrentlyShown(existing) {
+          MTTmuxSession.shared.noteLastName(name, forAlias: alias)
+          _mtConfirmReconnect(existing, tmuxName: name,
+                              command: "\(kind.command) \(alias) -- tmux new -A -s \(name)")
+          return
+        }
         target = existing
+        reusedExisting = true
         MTTmuxSession.shared.noteLastName(name, forAlias: alias)
         continue
       }
+      reusedExisting = false
       let before = Set(_viewportsKeys)
       _newShellAction(command: "\(kind.command) \(alias) -- tmux new -A -s \(name)",
                       animated: false, display: false)
       // 背後生成は末尾に足されるが、位置に頼らず「増えたキー」で特定する
       target = _viewportsKeys.last { !before.contains($0) } ?? target
     }
+    // 複数を開いたとき（「すべて開く」など）、次にホストをタップしたときの行き先は
+    // 最後に前面へ出したセッションに揃える（ループの途中で上書きされた値を残さない）
+    if safe.count > 1, let target, let shown = MTTmuxSession.shared.name(for: target) {
+      MTTmuxSession.shared.noteLastName(shown, forAlias: alias)
+    }
     // 最後に扱ったタブ（既存でも新規でも）を 1 回だけ前面に出す。_moveToShell は
     // アニメーション中の再入を抑止するため、ここでの単発呼び出しは安全。
     if let target {
       _moveToShell(key: target, animated: true)
+      // 新しくつないでいないことを伝える。切り替えた先が固まっていたときの抜け道も添える
+      if reusedExisting, safe.count == 1 {
+        _mtToast("開いているタブへ切り替えました。反応がなければ、もう一度ホストを選ぶとつなぎ直します")
+      }
     }
+  }
+
+  /// 見ているタブのホストをもう一度選んだときの、つなぎ直しの確認。
+  ///
+  /// つなぎ直すとタブを作り直すので、送信待ちの下書き（圏外ドラフト）・画面の履歴・
+  /// コマンド履歴が消える。iPad のサイドバーはホストが常に並んでいて押し間違えやすいので、
+  /// 取り消せないものを消す前に一度聞く。タブ長押しの「つなぎ直す」は自分で選ぶ操作なので聞かない
+  private func _mtConfirmReconnect(_ key: UUID, tmuxName: String, command: String) {
+    let alert = UIAlertController(
+      title: "このタブをつなぎ直しますか？",
+      message: "tmux「\(tmuxName)」へつなぎ直します。サーバーの作業は残ります。このタブの送信待ちの下書きと画面の履歴は消えます。",
+      preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel))
+    alert.addAction(UIAlertAction(title: "つなぎ直す", style: .default) { [weak self] _ in
+      self?._mtReconnectTab(key, command: command)
+    })
+    present(alert, animated: true)
+  }
+
+  /// そのタブが、いまこのウィンドウの前面に出ているか（`_currentKey` と実際の表示の両方で見る）
+  private func _mtIsCurrentlyShown(_ key: UUID) -> Bool {
+    key == _currentKey
+      && (_viewportsController.viewControllers?.first as? TermController)?.meta.key == key
   }
 
   /// 現在タブのホストで SFTP を開く（S18: …メニュー／⌘⇧F から）。
