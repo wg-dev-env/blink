@@ -84,6 +84,9 @@ class MTTmuxSessionNameTests: XCTestCase {
     // 接続コマンドに埋め込めない名前を覚えていたら、ホスト設定の名前に戻す
     MTTmuxSession.shared.noteLastName("bad name;rm", forAlias: alias)
     XCTAssertEqual(MTTmuxSession.shared.nameToReturn(forAlias: alias, base: "main"), "main")
+    // 接続先を消したら忘れる（テストの値を本物の保存先に残さない後始末も兼ねる）
+    MTTmuxSession.shared.forgetLastName(forAlias: alias)
+    XCTAssertNil(MTTmuxSession.shared.lastName(forAlias: alias))
   }
 
   /// サーバーから消したセッションは、行き先として覚えたままにしない

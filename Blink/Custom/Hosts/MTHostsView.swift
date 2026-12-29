@@ -120,6 +120,7 @@ final class MTHostsModel: ObservableObject {
     BKHosts.all()?.remove(host)
     BKHosts.forceSave()
     MTHostPasswordStore.didDelete([host])
+    MTTmuxSession.shared.forgetLastName(forAlias: alias)
     BKHosts.saveAllToSSHConfig()
     reload()
     Self.notifyChanged()

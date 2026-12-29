@@ -268,6 +268,9 @@ fileprivate class HostsObservable: ObservableObject {
     }
     BKHosts.forceSave()
     MTHostPasswordStore.didDelete(hostsToDelete.map(\.host)) // MoshTerm: キーチェーンの後始末
+    for h in hostsToDelete {
+      if let alias = h.host.host { MTTmuxSession.shared.forgetLastName(forAlias: alias) }
+    }
     filteredList.remove(atOffsets: indexSet)
     reloadHosts()
     

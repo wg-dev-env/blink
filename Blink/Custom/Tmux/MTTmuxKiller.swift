@@ -42,12 +42,20 @@ enum MTTmuxKiller {
   /// サーバー上の実名と一致せず "can't find session" になっても成功扱いになり、
   /// 「削除したのにサーバーに tmux が残る」症状の原因が一切表に出なかった。ここでは
   /// kill 直後に一覧で生死を確認し、結果を呼び出し側へ返す（スクリプトは `killScript`）。
-  static func kill(alias: String, sessionName: String) async throws -> Bool {
-    let client = try await MTTmuxLister.connectClient(alias: alias)
-    defer { Task { try? await client.close() } }
-    let buffer = try await client.executeCommand(killScript(sessionName: sessionName))
-    let out = buffer.getString(at: buffer.readerIndex, length: buffer.readableBytes) ?? ""
-    return out.contains("GONE")
+  ///
+  /// 一覧・履歴と同じく時間切れを付ける。付けないと、届かないホストでは OS の TCP の
+  /// 時間切れ（60 秒以上）まで結果が出ず、まとめて削除では 1 件ずつそれを待つ。
+  static func kill(alias: String, sessionName: String, timeout: Double = 8) async throws -> Bool {
+    let script = killScript(sessionName: sessionName)
+    return try await MTTmuxLister.withTimeout(timeout) {
+      let client = try await MTTmuxLister.connectClient(alias: alias)
+      defer { Task { try? await client.close() } }
+      // 時間切れが接続中に来ていたら、コマンドは送らない（消したかどうか分からなくなる）
+      try Task.checkCancellation()
+      let buffer = try await client.executeCommand(script)
+      let out = buffer.getString(at: buffer.readerIndex, length: buffer.readableBytes) ?? ""
+      return out.contains("GONE")
+    }
   }
 
   /// サーバーで実行するスクリプト。最後に GONE（もう無い）か ALIVE（残っている）を出す。
