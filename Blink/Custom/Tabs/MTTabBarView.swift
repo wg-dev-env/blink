@@ -113,9 +113,11 @@ struct MTTabBarView: View {
   /// 同じ接続先・同じ tmux セッションへつなぎ直す（固まったタブから抜ける手段）。
   /// 未指定なら項目を出さない
   var onReconnect: ((UUID) -> Void)? = nil
-  /// 見ているタブをつなぎ直す。指定すると、右端の「＋」の代わりに ↻ を出す
-  /// （サイドバーに接続先がある iPad / Mac 用）
+  /// 見ているタブをつなぎ直す。指定すると、右端に ↻ を出す
   var onReconnectCurrent: (() -> Void)? = nil
+  /// 右端に「＋」（接続先を選ぶシート）を出すか。接続先が左のサイドバーにある
+  /// iPad / Mac では重複するので出さない
+  var showNew: Bool = true
   let onSettings: () -> Void
   let onCommandBlocks: () -> Void
   let onShieldNow: () -> Void
@@ -223,7 +225,7 @@ struct MTTabBarView: View {
       }
 
       if let onReconnectCurrent {
-        // つなぎ直す（サイドバーに接続先がある機種では「＋」の代わりに出す）
+        // つなぎ直す
         Button(action: onReconnectCurrent) {
           Image(systemName: "arrow.clockwise")
             .font(.system(size: 15, weight: .medium))
@@ -236,7 +238,8 @@ struct MTTabBarView: View {
         .buttonStyle(.plain)
         .disabled(!model.canReconnectCurrent)
         .accessibilityLabel(Text("このタブをつなぎ直す"))
-      } else {
+      }
+      if showNew {
         // 新規タブ
         Button(action: onNew) {
           Image(systemName: "plus")
@@ -367,6 +370,7 @@ final class MTTabBarHost: UIViewController {
     let onDelete: ((UUID) -> Void)?
     let onReconnect: ((UUID) -> Void)?
     let onReconnectCurrent: (() -> Void)?
+    let showNew: Bool
     let onSettings: () -> Void
     let onCommandBlocks: () -> Void
     let onShieldNow: () -> Void
@@ -384,7 +388,7 @@ final class MTTabBarHost: UIViewController {
         MTTabBarView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
                      onRename: onRename, onClose: onClose, onDelete: onDelete,
                      onReconnect: onReconnect, onReconnectCurrent: onReconnectCurrent,
-                     onSettings: onSettings,
+                     showNew: showNew, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
@@ -404,6 +408,7 @@ final class MTTabBarHost: UIViewController {
        onDelete: ((UUID) -> Void)? = nil,
        onReconnect: ((UUID) -> Void)? = nil,
        onReconnectCurrent: (() -> Void)? = nil,
+       showNew: Bool = true,
        onSettings: @escaping () -> Void,
        onCommandBlocks: @escaping () -> Void,
        onShieldNow: @escaping () -> Void,
@@ -420,7 +425,7 @@ final class MTTabBarHost: UIViewController {
       rootView: ChromeView(model: model, onSelect: onSelect, onNew: onNew, onList: onList,
                            onRename: onRename, onClose: onClose, onDelete: onDelete,
                            onReconnect: onReconnect, onReconnectCurrent: onReconnectCurrent,
-                           onSettings: onSettings,
+                           showNew: showNew, onSettings: onSettings,
                      onCommandBlocks: onCommandBlocks, onShieldNow: onShieldNow,
                      onSFTP: onSFTP, onDisconnect: onDisconnect, onCommandLibrary: onCommandLibrary,
                      onShortcuts: onShortcuts, onHistory: onHistory,
