@@ -191,7 +191,6 @@ struct Complete {
       "whois": "Internet domain name and network number directory service.", // fish
       "open": "open url of file (Experimental). 📤",
       "link-files": "link folders from Files.app (Experimental).",
-      "build": "Access to Blink dev machines. ⚒ ",
       "facecam": "Control facecam widget"
     ]
     
