@@ -57,12 +57,11 @@ struct BookmarkedLocationsView: View {
             label: { Label("Bookmark a new location", systemImage: "plus") }
           ),
           systemIconName: "bookmark",
-          description: "Link locations from the Files.app to the Blink container and use them inside the shell.",
-          learnMoreURL: URL(string: "https://docs.blink.sh")
+          description: "Link locations from the Files.app to the app's container and use them inside the shell."
         )
       } else {
         List {
-          Section(footer: Text("Bookmarked locations are symlinked to your shell's Home directory and accessible via the CLI. [Learn More](https://docs.blink.sh/advanced/bookmarks)")) {
+          Section(footer: Text("Bookmarked locations are symlinked to your shell's Home directory and accessible via the CLI.")) {
             ForEach(locations) { location in
               Text(location.name)
             }

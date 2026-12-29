@@ -91,9 +91,7 @@ struct CodeCommand: NonStdIOCommand {
   static let discussion = """
     To connect your Code instance to the Blink File System,
     please install the blink-fs extension from the Marketplace.
-    To close, use your Blink close tab shortcut (default Cmd-W).
-    For more information, please read:
-    https://docs.blink.sh/advanced/code
+    To close, use your close tab shortcut (default Cmd-W).
     """
 
   @OptionGroup var verboseOptions: VerboseOptions

@@ -1967,15 +1967,15 @@ Please go to your subscriptions and cancel one of them!
     
     let title = term.title?.isEmpty == true ? nil : term.title
     
-    var sceneTitle = "[\(pageNum == nil ? 1 : pageNum! + 1) of \(_viewportsKeys.count)] \(title ?? "blink")"
+    var sceneTitle = "[\(pageNum == nil ? 1 : pageNum! + 1) of \(_viewportsKeys.count)] \(title ?? "Iroha Terminal")"
     
     if term.termView.rows == 0 && term.termView.cols == 0 {
       hud.label.numberOfLines = 1
-      hud.label.text = title ?? "Iroha"
+      hud.label.text = title ?? "Iroha Terminal"
     } else {
       let geometry = "\(term.termView.cols)×\(term.termView.rows)"
       hud.label.numberOfLines = 2
-      hud.label.text = "\(title ?? "Iroha")\n\(geometry)"
+      hud.label.text = "\(title ?? "Iroha Terminal")\n\(geometry)"
       
       sceneTitle += " | " + geometry
     }

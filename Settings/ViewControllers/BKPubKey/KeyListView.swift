@@ -254,8 +254,8 @@ private extension NewKeyMenuContentView {
   }
 
   func baseCellSubtitle(_ content: String, docsLink: String) -> some View {
-    let docsLink = "https://docs.blink.sh/\(docsLink)"
-    return Text(try! AttributedString(markdown: "\(content)\n[Read more.](\(docsLink))"))
+    // MoshTerm: 本家の文書（docs.blink.sh）へのリンクは出さない（名称統一・M13）。
+    return Text(content)
       .font(.system(size: 14, weight: .regular))
       .foregroundStyle(Color.secondary)
   }
