@@ -864,9 +864,10 @@ Please go to your subscriptions and cancel one of them!
       onClose: { [weak self] key in self?._mtCloseSession(key) },
       onDelete: { [weak self] key in self?._mtDeleteSessionWithConfirm(key) },
       onReconnect: { [weak self] key in self?._mtReconnectTab(key) },
-      // サイドバーがある iPad / Mac は、右端の「＋」を「つなぎ直す」に置き換える
+      // 右端に「つなぎ直す」を出す。サイドバーがある iPad / Mac は「＋」を出さない
       // （接続先は左のサイドバーにあり、重複していた。06 §5.1）
-      onReconnectCurrent: _mtSupportsSidebar ? { [weak self] in self?._mtReconnectCurrentTab() } : nil,
+      onReconnectCurrent: { [weak self] in self?._mtReconnectCurrentTab() },
+      showNew: !_mtSupportsSidebar,
       onSettings: { [weak self] in self?._mtShowSettings() },
       onCommandBlocks: { [weak self] in self?._mtShowCommandBlocks() },
       onShieldNow: { [weak self] in self?._mtShieldNow() },
