@@ -120,6 +120,22 @@ struct MTSidebarView: View {
       }
       .listStyle(.sidebar)
       .scrollContentBackground(.hidden)
+
+      // 左下の歯車（06 §5.1、2026-12-29）。「…」を開かずに 1 タップで設定へ
+      HStack {
+        Button(action: onSettings) {
+          Image(systemName: "gearshape")
+            .font(.system(size: 17, weight: .medium))
+            .foregroundColor(theme.sub.color)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("設定"))
+        Spacer()
+      }
+      .padding(.horizontal, 8)
+      .padding(.bottom, 4)
     }
     .frame(width: Self.width)
     .background(theme.surface.color)

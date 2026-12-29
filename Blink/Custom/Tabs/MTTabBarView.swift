@@ -154,6 +154,21 @@ struct MTTabBarView: View {
         .accessibilityLabel(Text("サイドバーの表示切り替え"))
       }
 
+      // 設定（06 §5.1、2026-12-29）。サイドバーが無い iPhone だけ、左端の歯車から 1 タップで開く
+      if showSettings {
+        Button(action: onSettings) {
+          Image(systemName: "gearshape")
+            .font(.system(size: 15, weight: .medium))
+            .foregroundColor(theme.sub.color)
+            .frame(width: 44, height: 36)
+            .background(RoundedRectangle(cornerRadius: 10).fill(theme.raised.color))
+            // 見た目は 36pt のまま、当たり判定を上下に広げて 44pt にする（HIG の最小）
+            .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("設定"))
+      }
+
       // 件数ボタン（タップでセッション一覧。一覧画面は S7、それまでは既存 HUD 表示）
       Button(action: onList) {
         Text("\(model.items.count)")
