@@ -24,7 +24,7 @@ import UIKit
 
 /// アプリ情報の単一定義（GPL のソース入手先 URL など）
 enum MTAppInfo {
-  static let sourceCodeURL = URL(string: "https://github.com/wg-dev-env/blink")!
+  static let sourceCodeURL = URL(string: "https://github.com/wg-dev-env/iroha-terminal")!
   static var sourceCodeDisplay: String {
     sourceCodeURL.absoluteString.replacingOccurrences(of: "https://", with: "")
   }
@@ -263,7 +263,7 @@ struct MTLicensesView: View {
     List {
       Section("本体") {
         Row {
-          Text("GNU GPL v3（Blink / Iroha）")
+          Text("GNU GPL v3（Blink / Iroha Terminal）")
         } details: {
           MTLicenseTextView(title: "GNU GPL v3", resource: "COPYING", ext: nil)
         }

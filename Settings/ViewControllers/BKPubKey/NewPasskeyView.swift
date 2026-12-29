@@ -75,7 +75,7 @@ struct NewPasskeyView: View {
 
       Section(
         header: Text("INFORMATION"),
-        footer: Text("Passkeys are ECDSA keys that use the new Web Authentication standard for authentication. They are very new and may not be supported by all servers.\nFor more information, visit [docs.blink.sh](https://docs.blink.sh/advanced/webauthn).")
+        footer: Text("Passkeys are ECDSA keys that use the new Web Authentication standard for authentication. They are very new and may not be supported by all servers.")
       ) { }
     }
     .listStyle(GroupedListStyle())
