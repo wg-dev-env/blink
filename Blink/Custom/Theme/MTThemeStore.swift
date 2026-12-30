@@ -216,10 +216,22 @@ final class MTThemeStore: ObservableObject {
       name: NSNotification.Name(BKAppearanceChanged), object: nil)
   }
 
-  /// 開いているセッションのターミナルにもその場で適用する
+  /// 開いているセッションのターミナルにもその場で適用する。
+  /// セッションが持つ termUIState.themeName も書き換える（残すと、再開や再適用のときに
+  /// セッションを開いた時点の古いテーマへ戻ってしまう）
   private func applyToLiveSessions(_ theme: MTTheme) {
     SessionRegistry.shared.forEachSession { session in
-      (session as? TermController)?.termView.applyTheme(theme.name)
+      guard let termView = (session as? TermController)?.termView else { return }
+      termView.termUIState.themeName = theme.name
+      termView.applyTheme(theme.name)
     }
+  }
+
+  /// 保存から戻すセッションの状態を、いま選んでいるテーマに揃える。
+  /// アーカイブには保存した時点のテーマ名が入っているため、そのまま使うと
+  /// あとでテーマを替えても、再開のたびに古い配色へ戻る。テーマ未選択なら何もしない（従来どおり）
+  func alignRestoredState(_ state: TermUIState) {
+    guard let theme = selectedTheme else { return }
+    state.themeName = theme.name
   }
 }

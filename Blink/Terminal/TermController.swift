@@ -592,6 +592,8 @@ extension TermController: SuspendableSession {
       return
     }
 
+    // MoshTerm: 保存時のテーマ名ではなく、いま選んでいるテーマで戻す
+    MTThemeStore.shared.alignRestoredState(termUIState)
     _termView.applyTermUIState(termUIState)
 
     if _sessionPayload == nil {
